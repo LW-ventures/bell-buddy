@@ -26,7 +26,7 @@ figcaption p{margin-top:6px;line-height:1.45;color:#45474d;max-width:36ch}
 /* Haufen */
 .pile{background:#a9cdf6;font-family:'Unbounded Variable',sans-serif;color:#141b4d}
 .pile canvas{position:absolute;inset:0;width:100%;height:100%}
-.count{position:absolute;left:0;right:0;top:118px;text-align:center;font-weight:900;font-size:236px;line-height:.8;letter-spacing:-.075em;color:#fff;text-indent:-.06em}
+.count{position:absolute;left:0;right:0;top:118px;text-align:center;font-weight:900;font-size:218px;line-height:.8;letter-spacing:-.075em;color:#141b4d;text-indent:-.06em}
 .todo{position:absolute;left:24px;top:46px;font-size:17px;line-height:1.35;font-weight:500}
 .shelf{position:absolute;left:0;right:0;bottom:0;height:104px;background:#141b4d;color:#fff;display:flex;justify-content:space-between;align-items:center;padding:0 24px 12px;font-size:15px}
 .shelf b{font-weight:650}.shelf span{color:#c9dcff}
