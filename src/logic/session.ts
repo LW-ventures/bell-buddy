@@ -1,9 +1,16 @@
 import { EXERCISES, type ExerciseId } from '../program/exercises';
 import { advance, type Change } from './progression';
-import { steps } from './plan';
-import type { ActiveSession, ExerciseState, Feeling, Profile, Session } from './types';
+import { steps, type Step } from './plan';
+import type { ActiveSession, ExerciseState, Feeling, Profile, Session, SetLog } from './types';
 
 export type States = Partial<Record<ExerciseId, ExerciseState>>;
+
+/** The steps still to do, in order: everything planned minus what is done and what was left out. */
+export function remaining(planned: Step[], sets: SetLog[], skipped: ExerciseId[] = []): Step[] {
+  const done = new Map<ExerciseId, number>();
+  for (const s of sets) done.set(s.exercise, (done.get(s.exercise) ?? 0) + 1);
+  return planned.filter((p) => p.set > (done.get(p.exercise) ?? 0) && !skipped.includes(p.exercise));
+}
 
 /** Turns the running session into a finished one and moves every trained exercise forward. */
 export function finishSession(active: ActiveSession, profile: Profile, states: States, feeling: Feeling, now: Date, id: string) {

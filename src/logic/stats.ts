@@ -1,6 +1,6 @@
 import { EXERCISES, MUSCLES, type ExerciseId, type MuscleGroup } from '../program/exercises';
 import { CORE_UNITS } from '../program/program';
-import { addDays, startOfWeek, weekKey } from './dates';
+import { addDays, dayKey, startOfWeek, weekKey } from './dates';
 import { programWeek, steps } from './plan';
 import type { Profile, SetLog, Session } from './types';
 
@@ -53,7 +53,7 @@ export function trainingMinutes(startedAt: string, sets: SetLog[]): number {
 
 // Weight counts first, then the harder variant, then repetitions
 const better = (a: SetLog, b: SetLog) => (a.weight ?? 0) - (b.weight ?? 0) || a.variant - b.variant || a.reps - b.reps;
-const best = (sets: SetLog[], id: ExerciseId) => sets.filter((s) => s.exercise === id).sort(better).pop();
+export const best = (sets: SetLog[], id: ExerciseId) => sets.filter((s) => s.exercise === id).sort(better).pop();
 
 /** Exercises where this session beat everything before it. The first time does not count. */
 export function newBests(sets: SetLog[], earlier: Session[]): ExerciseId[] {
@@ -62,4 +62,45 @@ export function newBests(sets: SetLog[], earlier: Session[]): ExerciseId[] {
     const old = best(before, id);
     return old !== undefined && better(best(sets, id)!, old) > 0;
   });
+}
+
+export interface Day { date: Date; sets: number; /** 0..1 of the sets planned for that day */ share: number; future: boolean }
+
+/** Whole weeks, Monday first, ending with the running week. */
+export function calendar(sessions: Session[], profile: Profile, today: Date, weeks = 16): Day[] {
+  const days = new Map<string, { sets: number; planned: number }>();
+  for (const s of sessions) {
+    const d = days.get(dayKey(s.startedAt)) ?? { sets: 0, planned: 0 };
+    d.sets += s.sets.length;
+    d.planned = Math.max(d.planned, steps(s.unit, s.week, profile).length);
+    days.set(dayKey(s.startedAt), d);
+  }
+  const first = addDays(startOfWeek(today), -7 * (weeks - 1));
+  return Array.from({ length: weeks * 7 }, (_, i) => {
+    const date = addDays(first, i), d = days.get(dayKey(date));
+    return { date, sets: d?.sets ?? 0, share: d ? Math.min(1, d.sets / d.planned) : 0, future: dayKey(date) > dayKey(today) };
+  });
+}
+
+export interface Point { date: string; reps: number; weight: number | null; variant: number }
+
+/** The best set of every session that had this exercise, oldest first. */
+export function series(sessions: Session[], id: ExerciseId): Point[] {
+  return sessions.flatMap((s) => {
+    const top = best(s.sets, id);
+    return top ? [{ date: s.startedAt, reps: top.reps, weight: top.weight, variant: top.variant }] : [];
+  });
+}
+
+export interface Week { start: Date; kg: number; sessions: number }
+
+/** Moved weight per week, from the first week with a session, at most the last `weeks`. */
+export function weeklyVolume(sessions: Session[], today: Date, weeks = 8): Week[] {
+  if (!sessions.length) return [];
+  const all = Array.from({ length: weeks }, (_, i): Week => {
+    const start = addDays(startOfWeek(today), -7 * (weeks - 1 - i)), list = inWeek(sessions, start);
+    return { start, kg: movedKg(list.flatMap((s) => s.sets)), sessions: list.length };
+  });
+  const from = all.findIndex((w) => w.sessions > 0);
+  return from < 0 ? [] : all.slice(from);
 }

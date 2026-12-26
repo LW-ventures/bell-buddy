@@ -10,6 +10,7 @@ import { EXTRA_WEEKS, UNITS, type UnitId } from '../program/program';
 import { WEEKDAYS, weekday, dayKey } from '../logic/dates';
 import { programWeek, steps } from '../logic/plan';
 import { nextUnit, trainedOn, upcoming } from '../logic/schedule';
+import { remaining } from '../logic/session';
 import { GROUPS, weekHeat, weekSets } from '../logic/stats';
 
 const COLD_TEXT: Record<MuscleGroup, string> = {
@@ -48,7 +49,7 @@ export default function Body() {
   let title: string, text: string, button = 'Training starten';
   if (active) {
     title = 'Dein Training läuft noch.';
-    text = `${UNITS[active.unit].name}: ${active.sets.length} von ${steps(active.unit, active.week, profile).length} Sätzen geschafft.`;
+    text = `${UNITS[active.unit].name}: ${active.sets.length} von ${active.sets.length + remaining(steps(active.unit, active.week, profile), active.sets, active.skipped).length} Sätzen geschafft.`;
     button = 'Weitermachen';
   } else if (GROUPS.every((g) => ratio[g] >= 1)) {
     title = 'Alles warm.';
@@ -78,7 +79,7 @@ export default function Body() {
       <header className="top">
         <p>Woche {week}</p>
         <div className="header-actions">
-          <button className="glass round" onClick={() => navigate('/setup')} aria-label="Einrichtung ändern"><GearSix aria-hidden="true" /></button>
+          <button className="glass round" onClick={() => navigate('/settings')} aria-label="Einstellungen"><GearSix aria-hidden="true" /></button>
           <button className="glass round" onClick={() => setTurn(turn + 180)} aria-label={turn % 360 ? 'Von vorn zeigen' : 'Von hinten zeigen'}><ArrowsClockwise aria-hidden="true" /></button>
         </div>
       </header>

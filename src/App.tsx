@@ -1,7 +1,8 @@
 import { lazy, Suspense } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import Body from './screens/Body';
-import Placeholder from './screens/Placeholder';
+import Plan from './screens/Plan';
+import Exercise from './screens/Exercise';
 import Setup from './screens/Setup';
 import Training from './screens/Training';
 import { useStore } from './store/useStore';
@@ -17,8 +18,8 @@ function Screens() {
       <Route path="/" element={<Body />} />
       <Route path="/training" element={<Training />} />
       <Route path="/setup" element={<Setup />} />
-      <Route path="/plan" element={<Placeholder title="Plan" text="Die Planansicht kommt nach deinem Probetraining. Bis dahin zeigt dir die Startseite, was als Nächstes dran ist." />} />
-      <Route path="/progress" element={<Placeholder title="Fortschritt" text="Kalender, Kurven und Bestwerte kommen nach deinem Probetraining. Deine Sätze werden schon jetzt gespeichert." />} />
+      <Route path="/plan" element={<Plan />} />
+      <Route path="/exercise/:id" element={<Exercise />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

@@ -3,8 +3,9 @@ import { persist } from 'zustand/middleware';
 import { EXERCISES, WARMUP, WARMUP_COUNT, type ExerciseId } from '../program/exercises';
 import { snapState, startState } from '../logic/progression';
 import { programWeek, steps } from '../logic/plan';
-import { finishSession, type States } from '../logic/session';
-import type { ActiveSession, Feeling, Profile, Rung, Session } from '../logic/types';
+import { finishSession, remaining, type States } from '../logic/session';
+import type { Data } from '../logic/backup';
+import type { ActiveSession, BodyWeight, Feeling, Profile, Rung, Session } from '../logic/types';
 import type { UnitId } from '../program/program';
 
 interface State {
@@ -21,6 +22,14 @@ interface State {
   endEarly(): void;
   discard(): void;
   finish(feeling: Feeling): void;
+  undoSet(): void;
+  skip(exercise: ExerciseId): void;
+  bodyweight: BodyWeight[];
+  logWeight(date: string, kg: number): void;
+  removeWeight(date: string): void;
+  deleteSession(id: string): void;
+  restore(data: Data): void;
+  reset(): void;
 }
 
 const later = (seconds: number) => Date.now() + seconds * 1000;
@@ -34,6 +43,7 @@ export const useStore = create<State>()(persist((set, get) => ({
   exercises: {},
   sessions: [],
   active: null,
+  bodyweight: [],
 
   saveProfile: (profile) => set(({ exercises }) => ({
     profile,
@@ -54,12 +64,15 @@ export const useStore = create<State>()(persist((set, get) => ({
   logSet: (reps) => {
     const { active, profile, exercises } = get();
     if (!active || !profile) return;
-    const list = steps(active.unit, active.week, profile), step = list[active.sets.length];
+    const left = remaining(steps(active.unit, active.week, profile), active.sets, active.skipped), step = left[0];
     if (!step) return;
     const state = exercises[step.exercise]!, rung = active.override[step.exercise] ?? state;
     const sets = [...active.sets, { exercise: step.exercise, reps, weight: rung.weight, tool: rung.tool, variant: state.variant, at: new Date().toISOString() }];
-    set({ active: { ...active, sets, restUntil: step.rest && sets.length < list.length ? later(step.rest) : null } });
+    set({ active: { ...active, sets, restUntil: step.rest && left.length > 1 ? later(step.rest) : null } });
   },
+
+  undoSet: () => set(running((active) => ({ sets: active.sets.slice(0, -1), restUntil: null, ended: false }))),
+  skip: (exercise) => set(running((active) => ({ skipped: [...(active.skipped ?? []), exercise], restUntil: null }))),
 
   restFor: (seconds) => set(running((active) => ({ restUntil: seconds === null ? null : Math.max(active.restUntil ?? 0, Date.now()) + seconds * 1000 }))),
 
@@ -72,4 +85,10 @@ export const useStore = create<State>()(persist((set, get) => ({
     const result = finishSession(active, profile, exercises, feeling, new Date(), newId());
     set({ active: null, exercises: result.states, sessions: [...sessions, result.session] });
   },
+
+  logWeight: (date, kg) => set(({ bodyweight }) => ({ bodyweight: [...bodyweight.filter((w) => w.date !== date), { date, kg }].sort((a, b) => a.date.localeCompare(b.date)) })),
+  removeWeight: (date) => set(({ bodyweight }) => ({ bodyweight: bodyweight.filter((w) => w.date !== date) })),
+  deleteSession: (id) => set(({ sessions }) => ({ sessions: sessions.filter((s) => s.id !== id) })),
+  restore: (data) => set({ profile: data.profile, exercises: data.exercises, sessions: data.sessions, bodyweight: data.bodyweight, active: null }),
+  reset: () => set({ profile: null, exercises: {}, sessions: [], bodyweight: [], active: null }),
 }), { name: 'kettlebell-trainer', version: 1, migrate: (persisted) => persisted as State }));

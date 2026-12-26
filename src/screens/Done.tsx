@@ -10,6 +10,7 @@ const ANSWERS: [Feeling, string][] = [['easy', 'Leicht'], ['right', 'Passend'], 
 
 export default function Done({ active, planned: total, onLeave }: { active: ActiveSession; planned: number; onLeave: () => void }) {
   const profile = useStore((s) => s.profile)!, sessions = useStore((s) => s.sessions), finish = useStore((s) => s.finish);
+  const undo = useStore((s) => s.undoSet);
   const navigate = useNavigate();
   const panel = useRef<HTMLElement>(null);
 
@@ -41,6 +42,7 @@ export default function Done({ active, planned: total, onLeave }: { active: Acti
         <div className="feel" role="group" aria-labelledby="ask">
           {ANSWERS.map(([value, label]) => <button key={value} className="soft" onClick={() => answer(value)}>{label}</button>)}
         </div>
+        {active.sets.length > 0 && <button className="plain" onClick={undo}>Letzten Satz zurücknehmen</button>}
       </section>
     </main>
   );

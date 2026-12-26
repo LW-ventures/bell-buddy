@@ -45,6 +45,8 @@ export interface Session {
   feeling?: Feeling;
 }
 
+export interface BodyWeight { /** YYYY-MM-DD */ date: string; kg: number }
+
 export interface ActiveSession {
   unit: UnitId;
   week: number;
@@ -54,6 +56,8 @@ export interface ActiveSession {
   warmup: number;
   warmupUntil: number | null;
   restUntil: number | null;
+  /** exercises left out for today */
+  skipped?: ExerciseId[];
   /** weight chosen by hand for this session */
   override: Partial<Record<ExerciseId, Rung>>;
   /** finished early, only the feeling question is left */

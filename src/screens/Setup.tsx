@@ -67,7 +67,7 @@ export default function Setup() {
   const next = () => {
     if (!last) return setAt(at + 1);
     save(p);
-    navigate('/');
+    navigate('/plan', { replace: true, state: { welcome: stored ? 'changed' : 'new' } });
   };
 
   return (
@@ -79,7 +79,7 @@ export default function Setup() {
         {q.body}
         <button className="cta" onClick={next} disabled={!q.ok}>{last ? 'Plan erstellen' : 'Weiter'}</button>
         {at > 0 ? <button className="plain" onClick={() => setAt(at - 1)}>Zurück</button>
-          : stored && <button className="plain" onClick={() => navigate('/')}>Abbrechen</button>}
+          : stored && <button className="plain" onClick={() => navigate(-1)}>Abbrechen</button>}
       </section>
     </main>
   );
