@@ -55,7 +55,8 @@ export default function FigureStage() {
       // Idle poses breathe slowly, half the frame rate is plenty and saves battery
       if ((s.kind === 'body' || s.kind === 'cold') && elapsed < 30 && key === lastKey) return;
       prev = now;
-      const dt = Math.min(0.05, elapsed / 1000);
+      // Easing follows the real time, also on a throttled or slow phone; only the movement clock is capped
+      const dt = Math.min(0.5, elapsed / 1000);
       const fixed = s.kind === 'still' || paused || (s.kind === 'exercise' && s.hold !== undefined);
       if (key !== lastKey) { since = 0; if (s.kind === 'exercise') clock = 0; }
       const size = renderer.getSize(new THREE.Vector2());
@@ -65,7 +66,7 @@ export default function FigureStage() {
       if (fixed && !resized && last && signature === JSON.stringify(last) + box.dataset.top) return;
       if (resized) { renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); }
       last = s; lastKey = key; box.dataset.top = String(panelTop);
-      if (!paused && !still.matches) clock += dt;
+      if (!paused && !still.matches) clock += Math.min(0.05, dt);
       since += dt;
 
       const goal: Heat = s.kind === 'cold' ? COLD : s.kind === 'done' ? s.to : s.heat;

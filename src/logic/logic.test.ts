@@ -1,0 +1,177 @@
+import { describe, expect, it } from 'vitest';
+import { EXERCISES } from '../program/exercises';
+import { addDays, dayKey, startOfWeek, weekKey, weekday } from './dates';
+import { programWeek, setsPerExercise, steps } from './plan';
+import { advance, ladder, snapState, startState } from './progression';
+import { nextUnit, openUnits, upcoming } from './schedule';
+import { finishSession } from './session';
+import { movedKg, newBests, weekHeat, weekSets, weekStreak } from './stats';
+import type { ActiveSession, ExerciseState, Profile, Session, SetLog } from './types';
+
+const profile: Profile = { level: 'new', pushups: 20, pullups: 6, hasBar: true, kettlebells: [4, 6, 10], dumbbells: [], trainingDays: [1, 3, 5], sportDays: [], restShort: 30, restLong: 45, sound: true };
+const day = (s: string) => new Date(`${s}T18:00:00`);
+const session = (unit: Session['unit'], date: string, extra: Partial<Session> = {}): Session =>
+  ({ id: date + unit, unit, week: 1, startedAt: day(date).toISOString(), endedAt: day(date).toISOString(), sets: [], counted: true, ...extra });
+const log = (exercise: SetLog['exercise'], reps: number, weight: number | null = 10): SetLog =>
+  ({ exercise, reps, weight, tool: weight === null ? 'body' : 'kettlebell', variant: 0, at: '' });
+const state = (extra: Partial<ExerciseState> = {}): ExerciseState => ({ weight: 6, tool: 'kettlebell', variant: 0, target: [8, 8, 8], misses: 0, ...extra });
+const press = EXERCISES.press;
+
+describe('start values', () => {
+  it('follows the level and the equipment', () => {
+    expect(startState(press, profile).weight).toBe(6);
+    expect(startState(press, { ...profile, level: 'experienced' }).weight).toBe(10);
+    expect(startState(press, { ...profile, kettlebells: [4, 8] }).weight).toBe(4);
+    expect(startState(press, { ...profile, kettlebells: [12] }).weight).toBe(12);
+  });
+  it('picks the variant from push-ups and pull-ups', () => {
+    expect(startState(EXERCISES.pushup, profile).variant).toBe(1);
+    expect(startState(EXERCISES.pushup, { ...profile, pushups: 8 }).variant).toBe(0);
+    expect(startState(EXERCISES.pullup, { ...profile, pullups: 2 }).variant).toBe(0);
+  });
+  it('starts the split squat without weight for beginners', () => {
+    expect(startState(EXERCISES.splitsquat, profile)).toMatchObject({ weight: null, tool: 'body' });
+  });
+});
+
+describe('progression', () => {
+  it('rule 1: all sets at the top gives the next weight and resets to the bottom', () => {
+    const r = advance(state(), press, profile, [15, 15, 15], 3, 'right');
+    expect(r.change).toBe('up');
+    expect(r.state).toMatchObject({ weight: 10, target: [8, 8, 8] });
+  });
+  it('rule 1: not when it felt hard', () => {
+    expect(advance(state(), press, profile, [15, 15, 15], 3, 'hard').change).toBe('same');
+  });
+  it('rule 2: easy and nearly at the top is enough', () => {
+    expect(advance(state(), press, profile, [13, 14, 13], 3, 'easy').change).toBe('up');
+    expect(advance(state(), press, profile, [12, 14, 14], 3, 'easy').change).toBe('same');
+  });
+  it('rule 3: without a heavier weight the variant gets harder, then stays', () => {
+    const top = state({ weight: 10 });
+    const r = advance(top, press, profile, [15, 15, 15], 3, 'right');
+    expect(r.change).toBe('variant');
+    expect(r.state).toMatchObject({ weight: 10, variant: 1 });
+    expect(advance(r.state, press, profile, [15, 15, 15], 3, 'right').change).toBe('stuck');
+  });
+  it('rule 4: two weak sessions in a row go one step back, one does not', () => {
+    const first = advance(state(), press, profile, [8, 7, 6], 3, 'hard');
+    expect(first).toMatchObject({ change: 'same', state: { weight: 6, misses: 1 } });
+    const second = advance(first.state, press, profile, [8, 6, 6], 3, 'hard');
+    expect(second).toMatchObject({ change: 'down', state: { weight: 4, misses: 0 } });
+  });
+  it('rule 4: a good session in between resets the count', () => {
+    const weak = advance(state(), press, profile, [7, 7, 7], 3, 'hard').state;
+    expect(advance(weak, press, profile, [9, 9, 9], 3, 'right').state.misses).toBe(0);
+  });
+  it('rule 5: suggests one more than last time, never above the range', () => {
+    expect(advance(state(), press, profile, [11, 10, 15], 3, 'right').state.target).toEqual([12, 11, 15]);
+  });
+  it('does not step up on an unfinished exercise', () => {
+    expect(advance(state(), press, profile, [15, 15], 3, 'right').change).toBe('same');
+  });
+  it('offers dumbbells only above the heaviest kettlebell and only where they fit', () => {
+    const p = { ...profile, dumbbells: [8, 12.5] };
+    expect(ladder(press, p).map((r) => r.weight)).toEqual([4, 6, 10, 12.5]);
+    expect(ladder(EXERCISES.swing, p).map((r) => r.weight)).toEqual([4, 6, 10]);
+    expect(advance(state({ weight: 10 }), press, p, [15, 15, 15], 3, 'right').state).toMatchObject({ weight: 12.5, tool: 'dumbbell' });
+  });
+  it('keeps progress but drops a weight that no longer exists', () => {
+    expect(snapState(state({ weight: 10, variant: 1 }), press, { ...profile, kettlebells: [4, 8] })).toMatchObject({ weight: 8, variant: 1 });
+  });
+});
+
+describe('programme and schedule', () => {
+  it('lays a unit out in alternating pairs with no rest after the last set', () => {
+    const s = steps('A', 1, profile);
+    expect(s.slice(0, 4).map((x) => x.exercise)).toEqual(['pullup', 'pushup', 'pullup', 'pushup']);
+    expect(s).toHaveLength(12);
+    expect(s[0].rest).toBe(30);
+    expect(s[1].rest).toBe(45);
+    expect(s[11].rest).toBe(0);
+  });
+  it('replaces pull-ups by rowing without a bar', () => {
+    expect(steps('A', 1, { ...profile, hasBar: false })[0].exercise).toBe('row');
+  });
+  it('has two sets in week 9 and starts over afterwards', () => {
+    expect(setsPerExercise(9)).toBe(2);
+    expect(steps('B', 9, profile)).toHaveLength(8);
+    const rounds = (n: number) => Array.from({ length: n * 3 }, (_, i) => session((['A', 'B', 'C'] as const)[i % 3], '2026-01-05'));
+    expect(programWeek(rounds(8))).toBe(9);
+    expect(programWeek(rounds(9))).toBe(1);
+  });
+  it('keeps the order and ignores uncounted and extra sessions', () => {
+    expect(openUnits([session('A', '2026-03-03')])).toEqual(['B', 'C']);
+    expect(openUnits([session('A', '2026-03-03', { counted: false }), session('D', '2026-03-04')])).toEqual(['A', 'B', 'C']);
+  });
+  it('swaps legs away from the day before other sport', () => {
+    const p = { ...profile, sportDays: [4] as Profile['sportDays'] };
+    const done = [session('A', '2026-03-03')];
+    expect(nextUnit(p, done, day('2026-03-05'))).toBe('C');
+    expect(upcoming(p, done, day('2026-03-05'), 2).map((u) => u.unit)).toEqual(['C', 'B']);
+  });
+  it('does not swap when legs are the only unit left', () => {
+    const p = { ...profile, sportDays: [4] as Profile['sportDays'] };
+    expect(nextUnit(p, [session('A', '2026-03-03'), session('C', '2026-03-04')], day('2026-03-05'))).toBe('B');
+  });
+  it('plans from tomorrow once today is done', () => {
+    const next = upcoming(profile, [session('A', '2026-03-03')], day('2026-03-03'), 1)[0];
+    expect(dayKey(next.date)).toBe('2026-03-05');
+  });
+});
+
+describe('dates', () => {
+  it('keeps one week across New Year', () => {
+    expect(weekKey(day('2026-12-31'))).toBe('2026-12-28');
+    expect(weekKey(day('2027-01-02'))).toBe('2026-12-28');
+  });
+  it('survives both daylight saving changes', () => {
+    for (const d of ['2026-03-28', '2026-10-24']) {
+      expect(weekday(addDays(day(d), 1))).toBe(6);
+      expect(weekday(addDays(day(d), 2))).toBe(0);
+    }
+    expect(dayKey(startOfWeek(day('2026-03-29')))).toBe('2026-03-23');
+    expect(dayKey(startOfWeek(day('2026-10-25')))).toBe('2026-10-19');
+  });
+});
+
+describe('statistics', () => {
+  it('counts sets per muscle against the plan of the week', () => {
+    const sets = [log('press', 10, 6), log('lateral', 12, 4), log('row', 12)];
+    const { done, planned } = weekSets([session('A', '2026-03-03', { sets })], profile, day('2026-03-05'));
+    expect(planned).toEqual({ shoulders: 6, chest: 6, back: 6, arms: 6, core: 3, legs: 9 });
+    expect(done).toMatchObject({ shoulders: 2, back: 1 });
+    expect(weekHeat(done, planned).shoulders).toBeCloseTo(1 / 3);
+  });
+  it('counts weeks with two sessions and lets the running week stay open', () => {
+    const past = ['2026-12-15', '2026-12-17', '2026-12-22', '2026-12-24'].map((d) => session('A', d));
+    expect(weekStreak(past, day('2026-12-29'))).toBe(2);
+    expect(weekStreak([...past, session('A', '2026-12-29'), session('B', '2026-12-31')], day('2027-01-01'))).toBe(3);
+    expect(weekStreak(past, day('2027-01-06'))).toBe(0);
+  });
+  it('doubles one-sided work when adding up the weight', () => {
+    expect(movedKg([log('press', 10, 6), log('swing', 20, 10), log('pushup', 15, null)])).toBe(120 + 200);
+  });
+  it('finds new bests but not on the first try', () => {
+    const before = [session('A', '2026-03-03', { sets: [log('press', 10, 6)] })];
+    expect(newBests([log('press', 11, 6), log('row', 12)], before)).toEqual(['press']);
+    expect(newBests([log('press', 10, 6)], before)).toEqual([]);
+  });
+});
+
+describe('finishing a session', () => {
+  const active = (sets: SetLog[], week = 1): ActiveSession => ({ unit: 'A', week, startedAt: day('2026-03-03').toISOString(), sets, warmup: 3, warmupUntil: null, restUntil: null, override: {}, ended: false });
+  it('counts only with at least half of the sets', () => {
+    const run = (n: number) => finishSession(active(Array.from({ length: n }, () => log('press', 9, 6))), profile, { press: state() }, 'right', day('2026-03-03'), 'x').session.counted;
+    expect(run(6)).toBe(true);
+    expect(run(5)).toBe(false);
+  });
+  it('builds on the weight that was actually lifted', () => {
+    const sets = [log('press', 15, 4), log('press', 15, 4), log('press', 15, 4)];
+    expect(finishSession(active(sets), profile, { press: state() }, 'right', day('2026-03-03'), 'x').states.press?.weight).toBe(6);
+  });
+  it('does not raise weights in the light week', () => {
+    const sets = [log('press', 15, 6), log('press', 15, 6)];
+    expect(finishSession(active(sets, 9), profile, { press: state() }, 'right', day('2026-03-03'), 'x').changes.press).toBe('same');
+  });
+});

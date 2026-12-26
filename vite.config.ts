@@ -6,5 +6,5 @@ export default defineConfig({
   base: './',
   plugins: [react()],
   server: { port: 5191, strictPort: true, host: true },
-  test: { include: ['src/**/*.test.ts'] },
+  test: { include: ['src/**/*.test.ts'], env: { TZ: 'Europe/Berlin' } },
 });
