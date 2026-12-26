@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import Body from './screens/Body';
 import Plan from './screens/Plan';
+import Progress from './screens/Progress';
 import Exercise from './screens/Exercise';
 import Setup from './screens/Setup';
 import Training from './screens/Training';
@@ -20,6 +21,7 @@ function Screens() {
       <Route path="/setup" element={<Setup />} />
       <Route path="/plan" element={<Plan />} />
       <Route path="/exercise/:id" element={<Exercise />} />
+      <Route path="/progress" element={<Progress />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
