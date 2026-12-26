@@ -204,4 +204,5 @@ let head = JSON.stringify({ groups: GROUPS, bones, arm: { dir: ARM, grip: 0.62 }
 const buf = Buffer.alloc(4 + head.length + offset); buf.writeUInt32LE(head.length, 0); buf.write(head, 4, 'latin1');
 for (const [k, a] of Object.entries(blocks)) Buffer.from(a.buffer).copy(buf, 4 + head.length + layout[k].offset);
 writeFileSync(OUT, buf);
+writeFileSync(new URL('../src/figure/figure.bin', import.meta.url), buf); // copy used by the app
 console.log(`${N} vertices, ${ft.length / 3} triangles, ${(buf.length / 1024).toFixed(0)} KB`);

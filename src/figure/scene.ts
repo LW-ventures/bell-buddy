@@ -1,0 +1,23 @@
+/** What the single figure behind all screens currently shows. Screens describe it, FigureStage draws it. */
+import { useLayoutEffect, type RefObject } from 'react';
+
+export type Heat = Record<'shoulders' | 'chest' | 'back' | 'arms' | 'core' | 'legs' | 'neutral', number>;
+export type MoveId = 'swing' | 'press' | 'pushup' | 'pullup' | 'row' | 'lateral' | 'curl' | 'triceps' | 'splitsquat' | 'deadlift' | 'pullthrough' | 'squat' | 'hinge' | 'floorpushup';
+
+export type Scene =
+  | { kind: 'body'; heat: Heat; turn: number }
+  | { kind: 'exercise'; move: MoveId; heat: Heat; paused: boolean; bell: boolean; /** reduced motion: fixed phase */ hold?: number }
+  | { kind: 'done'; from: Heat; to: Heat }
+  | { kind: 'cold' }
+  | { kind: 'still'; heat: Heat };
+
+export const COLD: Heat = { shoulders: 0, chest: 0, back: 0, arms: 0, core: 0, legs: 0, neutral: 0.5 };
+
+export const stage: { scene: Scene; panel: HTMLElement | null } = { scene: { kind: 'cold' }, panel: null };
+
+export function useScene(scene: Scene, panel?: RefObject<HTMLElement | null>) {
+  useLayoutEffect(() => {
+    stage.scene = scene;
+    stage.panel = panel?.current ?? null;
+  });
+}

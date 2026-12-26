@@ -1,0 +1,9 @@
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import '@fontsource-variable/funnel-display';
+import './styles/app.css';
+import App from './App';
+import { APP_NAME } from './config';
+
+document.title = APP_NAME;
+createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
