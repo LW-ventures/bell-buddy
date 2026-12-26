@@ -5,6 +5,7 @@ import Plan from './screens/Plan';
 import Progress from './screens/Progress';
 import Exercise from './screens/Exercise';
 import Setup from './screens/Setup';
+import Settings from './screens/Settings';
 import Training from './screens/Training';
 import { useStore } from './store/useStore';
 
@@ -22,6 +23,7 @@ function Screens() {
       <Route path="/plan" element={<Plan />} />
       <Route path="/exercise/:id" element={<Exercise />} />
       <Route path="/progress" element={<Progress />} />
+      <Route path="/settings" element={<Settings />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
