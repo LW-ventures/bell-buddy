@@ -1,0 +1,209 @@
+import { useEffect, useRef, useState } from 'react';
+import { Navigate, useNavigate } from 'react-router-dom';
+import { Info, Minus, Plus, X } from '@phosphor-icons/react';
+import { useScene, type Heat, type MoveId } from '../figure/scene';
+import { ramp } from '../figure/ramp';
+import { beep, unlockSound, useWakeLock } from '../ui/device';
+import { kg, num, rungLabel } from '../ui/format';
+import Sheet from '../ui/Sheet';
+import { useStore } from '../store/useStore';
+import { EXERCISES, WARMUP, type Exercise } from '../program/exercises';
+import { steps, type Step } from '../logic/plan';
+import { ladder, missingWeight } from '../logic/progression';
+import { GROUPS } from '../logic/stats';
+import type { ActiveSession, Rung } from '../logic/types';
+import Done from './Done';
+
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Seconds left until a moment in time. Counts against the clock, so it stays right after the app was in the background. */
+function useCountdown(until: number | null, onEnd: () => void) {
+  const [now, setNow] = useState(Date.now);
+  const end = useRef(onEnd);
+  end.current = onEnd;
+  useEffect(() => {
+    if (until === null) return;
+    let done = false;
+    const tick = () => {
+      setNow(Date.now());
+      if (!done && Date.now() >= until) { done = true; end.current(); }
+    };
+    tick();
+    const id = setInterval(tick, 200);
+    return () => clearInterval(id);
+  }, [until]);
+  return until === null ? 0 : Math.max(0, Math.ceil((until - now) / 1000));
+}
+
+function exerciseHeat(ex: Exercise, share: number): Heat {
+  const value = (g: string) => (ex.warm.includes(g as never) ? 0.45 + 0.45 * share + (g === ex.muscle ? 0.08 : 0) : 0.18);
+  return { ...Object.fromEntries(GROUPS.map((g) => [g, value(g)])), neutral: 0.5 } as Heat;
+}
+
+function Header({ list, done, onClose, onInfo }: { list: Step[]; done: number; onClose: () => void; onInfo?: () => void }) {
+  return (
+    <header className="top">
+      <button className="glass round" onClick={onClose} aria-label="Training beenden"><X aria-hidden="true" /></button>
+      <div className="prog" role="progressbar" aria-label="Geschaffte Sätze" aria-valuemin={0} aria-valuemax={list.length} aria-valuenow={done}>
+        {list.map((_, i) => <i key={i} data-now={i === done || undefined} style={i < done ? { background: ramp(0.45 + (i / (list.length - 1)) * 0.55) } : undefined} />)}
+      </div>
+      <button className="glass round" onClick={onInfo} disabled={!onInfo} aria-label="Übung erklären"><Info aria-hidden="true" /></button>
+    </header>
+  );
+}
+
+/** The figure for the current movement. With reduced motion it shows the start or the end position on demand. */
+function useMovement(move: MoveId, heat: Heat, bell: boolean, paused: boolean, panel: React.RefObject<HTMLElement | null>) {
+  const [atEnd, setAtEnd] = useState(false);
+  const still = reducedMotion();
+  useScene({ kind: 'exercise', move, heat, bell, paused, hold: still ? (atEnd ? 0.46 : 0) : undefined }, panel);
+  return still ? <button className="glass soft hint-motion" onClick={() => setAtEnd(!atEnd)}>{atEnd ? 'Anfang zeigen' : 'Ende zeigen'}</button> : null;
+}
+
+function Warmup({ active, list, paused, onClose }: { active: ActiveSession; list: Step[]; paused: boolean; onClose: () => void }) {
+  const warm = useStore((s) => s.warm), sound = useStore((s) => s.profile!.sound);
+  const item = WARMUP[active.warmup];
+  const panel = useRef<HTMLElement>(null);
+
+  useEffect(() => { if (active.warmupUntil === null) warm(active.warmup); }, [active.warmup, active.warmupUntil, warm]);
+  const left = useCountdown(active.warmupUntil, () => { if (sound) beep(); warm(active.warmup + 1); });
+  const toggle = useMovement(item.move, { ...(exerciseHeat(EXERCISES.swing, 0)), shoulders: 0.3, chest: 0.3, arms: 0.3 }, false, paused, panel);
+
+  return (
+    <main>
+      <Header list={list} done={0} onClose={onClose} />
+      {toggle}
+      <p className="fallback">{item.name}</p>
+      <section className="glass panel" ref={panel}>
+        <div className="row">
+          <div><h1>{item.name}</h1><p className="sub">{item.hint}</p></div>
+          <p className="set">Aufwärmen<br />{active.warmup + 1} von {WARMUP.length}</p>
+        </div>
+        <p className="clock" role="timer">{left}</p>
+        <button className="cta" onClick={() => { unlockSound(); warm(active.warmup + 1); }}>Weiter</button>
+        <button className="plain" onClick={() => warm(WARMUP.length)}>Aufwärmen überspringen</button>
+      </section>
+    </main>
+  );
+}
+
+function Work({ active, list, paused, onClose, onInfo }: { active: ActiveSession; list: Step[]; paused: boolean; onClose: () => void; onInfo: () => void }) {
+  const profile = useStore((s) => s.profile)!, states = useStore((s) => s.exercises);
+  const logSet = useStore((s) => s.logSet), restFor = useStore((s) => s.restFor), choose = useStore((s) => s.chooseWeight);
+  const step = list[active.sets.length], ex = EXERCISES[step.exercise], state = states[ex.id]!;
+  const variant = ex.variants[state.variant], rung: Rung = active.override[ex.id] ?? state;
+  // The suggestion belongs to the suggested weight; with another one start at the bottom of the range
+  const suggested = rung.weight === state.weight ? (state.target[step.set - 1] ?? variant.lo) : variant.lo;
+  const [reps, setReps] = useState(suggested);
+  const [choosing, setChoosing] = useState(false);
+  const [flash, setFlash] = useState(0);
+  const panel = useRef<HTMLElement>(null);
+  const resting = active.restUntil !== null;
+  const left = useCountdown(active.restUntil, () => { if (profile.sound) beep(); setFlash((n) => n + 1); restFor(null); });
+
+  // A new set or a new weight brings a new suggestion
+  useEffect(() => setReps(suggested), [active.sets.length, suggested]);
+
+  const share = active.sets.filter((s) => s.exercise === ex.id).length / list.filter((s) => s.exercise === ex.id).length;
+  const toggle = useMovement(variant.move, exerciseHeat(ex, share), rung.weight !== null, paused || choosing, panel);
+  const rungs = ladder(ex, profile);
+  const limit = ex.load === 'body' ? null : missingWeight(state, ex, profile);
+  const setLabel = <>Satz {step.set} von {step.of}<br />{ex.load === 'body' ? 'Körpergewicht' : rungs.length > 1 ? <u>{rungLabel(rung)}</u> : rungLabel(rung)}</>;
+
+  return (
+    <main>
+      <Header list={list} done={active.sets.length} onClose={onClose} onInfo={onInfo} />
+      {toggle}
+      {flash > 0 && <div className="flash" key={flash} aria-hidden="true" />}
+      <p className="fallback">{ex.name}</p>
+      <section className="glass panel" ref={panel}>
+        {resting ? (
+          <>
+            <div className="row">
+              <div><h1>Pause</h1><p className="sub">Gleich: {ex.name}</p></div>
+              <p className="set">Satz {step.set} von {step.of}<br />{ex.load === 'body' ? 'Körpergewicht' : kg(rung.weight)}</p>
+            </div>
+            <p className="clock" role="timer">{left}</p>
+            <div className="pair">
+              <button className="soft" onClick={() => restFor(15)}>+15 Sekunden</button>
+              <button className="cta" style={{ marginTop: 0 }} onClick={() => { unlockSound(); restFor(null); }}>Weiter</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="row">
+              <div><h1>{ex.name}</h1>{variant.hint && <p className="sub">{variant.hint}</p>}{limit !== null && <p className="sub">Für den nächsten Schritt brauchst du mehr als {num(limit)} kg.</p>}</div>
+              {rungs.length > 1
+                ? <button className="set" onClick={() => setChoosing(true)} aria-label={`Satz ${step.set} von ${step.of}, ${rungLabel(rung)}. Gewicht ändern`}>{setLabel}</button>
+                : <p className="set">{setLabel}</p>}
+            </div>
+            <div className="reps">
+              <button className="step" onClick={() => setReps(Math.max(0, reps - 1))} aria-label="Eine Wiederholung weniger"><Minus weight="bold" aria-hidden="true" /></button>
+              <div><b aria-live="polite">{reps}</b><span>Ziel {variant.lo} bis {variant.hi}{ex.perSide && ' je Seite'}</span></div>
+              <button className="step" onClick={() => setReps(reps + 1)} aria-label="Eine Wiederholung mehr"><Plus weight="bold" aria-hidden="true" /></button>
+            </div>
+            <button className="cta" onClick={() => { unlockSound(); logSet(reps); }}>Fertig</button>
+          </>
+        )}
+      </section>
+      {choosing && (
+        <Sheet title={`Gewicht für ${ex.name}`} onClose={() => setChoosing(false)}>
+          <div className="chips" role="group" aria-label="Gewicht">
+            {rungs.map((r) => <button key={`${r.tool}${r.weight}`} aria-pressed={r.weight === rung.weight} onClick={() => { choose(ex.id, r); setChoosing(false); }}>{rungLabel(r)}</button>)}
+          </div>
+        </Sheet>
+      )}
+    </main>
+  );
+}
+
+export default function Training() {
+  const profile = useStore((s) => s.profile)!, active = useStore((s) => s.active);
+  const states = useStore((s) => s.exercises);
+  const endEarly = useStore((s) => s.endEarly), discard = useStore((s) => s.discard);
+  const navigate = useNavigate();
+  const [sheet, setSheet] = useState<'info' | 'quit' | null>(null);
+  const [sure, setSure] = useState(false);
+  // Keeps the done screen alive after the session has moved into the history
+  const [leaving, setLeaving] = useState(false);
+  useWakeLock();
+
+  if (!active) return leaving ? null : <Navigate to="/" replace />;
+
+  const list = steps(active.unit, active.week, profile);
+  const over = active.ended || active.sets.length >= list.length;
+  if (over) return <Done active={active} planned={list.length} onLeave={() => setLeaving(true)} />;
+
+  const warming = active.warmup < WARMUP.length;
+  const ex = EXERCISES[list[active.sets.length].exercise];
+  const state = states[ex.id]!, hint = ex.variants[state.variant].hint;
+  const open = (which: 'info' | 'quit') => { setSure(false); setSheet(which); };
+  const close = () => setSheet(null);
+  const props = { active, list, paused: sheet !== null, onClose: () => open('quit') };
+
+  return (
+    <>
+      {warming ? <Warmup key={active.warmup} {...props} /> : <Work key={ex.id} {...props} onInfo={() => open('info')} />}
+      {sheet === 'info' && (
+        <Sheet title={ex.name} onClose={close}>
+          {hint && <p>{hint}</p>}
+          <ol>{ex.how.map((line) => <li key={line}>{line}</li>)}</ol>
+          <h3>Häufiger Fehler</h3>
+          <p>{ex.mistake}</p>
+          <h3>Wie schwer</h3>
+          <p>Hör auf, wenn noch 1 bis 3 saubere Wiederholungen gingen.{ex.perSide && ' Die schwächere Seite bestimmt die Zahl.'}</p>
+          <button className="soft" onClick={close}>Verstanden</button>
+        </Sheet>
+      )}
+      {sheet === 'quit' && (
+        <Sheet title="Training beenden?" onClose={close}>
+          <p>{active.sets.length} von {list.length} Sätzen sind geschafft.</p>
+          <button className="cta" onClick={close}>Weitermachen</button>
+          {active.sets.length > 0 && <button className="soft" onClick={() => { close(); endEarly(); }}>Speichern und beenden</button>}
+          <button className="soft" onClick={() => navigate('/')}>Später weitermachen</button>
+          <button className="plain" onClick={() => (sure ? (discard(), navigate('/')) : setSure(true))}>{sure ? 'Wirklich verwerfen? Noch einmal tippen' : 'Verwerfen'}</button>
+        </Sheet>
+      )}
+    </>
+  );
+}

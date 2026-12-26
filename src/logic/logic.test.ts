@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { EXERCISES } from '../program/exercises';
 import { addDays, dayKey, startOfWeek, weekKey, weekday } from './dates';
 import { programWeek, setsPerExercise, steps } from './plan';
-import { advance, ladder, snapState, startState } from './progression';
+import { advance, ladder, missingWeight, snapState, startState } from './progression';
 import { nextUnit, openUnits, upcoming } from './schedule';
 import { finishSession } from './session';
-import { movedKg, newBests, weekHeat, weekSets, weekStreak } from './stats';
+import { movedKg, newBests, trainingMinutes, weekHeat, weekSets, weekStreak } from './stats';
 import type { ActiveSession, ExerciseState, Profile, Session, SetLog } from './types';
 
 const profile: Profile = { level: 'new', pushups: 20, pullups: 6, hasBar: true, kettlebells: [4, 6, 10], dumbbells: [], trainingDays: [1, 3, 5], sportDays: [], restShort: 30, restLong: 45, sound: true };
@@ -53,6 +53,12 @@ describe('progression', () => {
     expect(r.change).toBe('variant');
     expect(r.state).toMatchObject({ weight: 10, variant: 1 });
     expect(advance(r.state, press, profile, [15, 15, 15], 3, 'right').change).toBe('stuck');
+  });
+  it('rule 3: names the weight to get past once nothing harder is left', () => {
+    const top = advance(state({ weight: 10, variant: 1 }), press, profile, [15, 15, 15], 3, 'right').state;
+    expect(missingWeight(top, press, profile)).toBe(10);
+    expect(missingWeight(state({ weight: 10, variant: 1 }), press, profile)).toBeNull();
+    expect(missingWeight(top, press, { ...profile, kettlebells: [4, 6, 10, 12] })).toBeNull();
   });
   it('rule 4: two weak sessions in a row go one step back, one does not', () => {
     const first = advance(state(), press, profile, [8, 7, 6], 3, 'hard');
@@ -151,6 +157,11 @@ describe('statistics', () => {
   });
   it('doubles one-sided work when adding up the weight', () => {
     expect(movedKg([log('press', 10, 6), log('swing', 20, 10), log('pushup', 15, null)])).toBe(120 + 200);
+  });
+  it('does not count a long break as training time', () => {
+    const at = (time: string) => ({ ...log('press', 8), at: `2026-03-03T${time}:00` });
+    expect(trainingMinutes('2026-03-03T18:00:00', [at('18:02'), at('18:04')])).toBe(4);
+    expect(trainingMinutes('2026-03-03T18:00:00', [at('18:02'), at('21:30')])).toBe(7);
   });
   it('finds new bests but not on the first try', () => {
     const before = [session('A', '2026-03-03', { sets: [log('press', 10, 6)] })];

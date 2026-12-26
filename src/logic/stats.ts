@@ -38,6 +38,19 @@ export function weekStreak(sessions: Session[], today: Date): number {
 
 export const movedKg = (sets: SetLog[]) => sets.reduce((sum, s) => sum + (s.weight ?? 0) * s.reps * (EXERCISES[s.exercise].perSide ? 2 : 1), 0);
 
+const LONGEST_GAP = 5 * 60000;
+
+/** Time spent training. A long break (put aside, continued later) only counts as five minutes. */
+export function trainingMinutes(startedAt: string, sets: SetLog[]): number {
+  let last = new Date(startedAt).getTime(), total = 0;
+  for (const s of sets) {
+    const at = new Date(s.at).getTime();
+    total += Math.min(LONGEST_GAP, Math.max(0, at - last));
+    last = at;
+  }
+  return Math.max(1, Math.round(total / 60000));
+}
+
 // Weight counts first, then the harder variant, then repetitions
 const better = (a: SetLog, b: SetLog) => (a.weight ?? 0) - (b.weight ?? 0) || a.variant - b.variant || a.reps - b.reps;
 const best = (sets: SetLog[], id: ExerciseId) => sets.filter((s) => s.exercise === id).sort(better).pop();

@@ -1,30 +1,97 @@
 import { useRef, useState } from 'react';
-import { ArrowsClockwise } from '@phosphor-icons/react';
+import { useNavigate } from 'react-router-dom';
+import { ArrowsClockwise, GearSix } from '@phosphor-icons/react';
 import { useScene, type Heat } from '../figure/scene';
 import Tabs from '../ui/Tabs';
+import { unlockSound } from '../ui/device';
+import { useStore } from '../store/useStore';
+import { EXERCISES, MUSCLES, type MuscleGroup } from '../program/exercises';
+import { EXTRA_WEEKS, UNITS, type UnitId } from '../program/program';
+import { WEEKDAYS, weekday, dayKey } from '../logic/dates';
+import { programWeek, steps } from '../logic/plan';
+import { nextUnit, trainedOn, upcoming } from '../logic/schedule';
+import { GROUPS, weekHeat, weekSets } from '../logic/stats';
 
-// Sample data until the store exists
-const heat: Heat = { shoulders: 1, legs: 1, core: 1, chest: 0.5, back: 0.5, arms: 0.04, neutral: 0.6 };
+const COLD_TEXT: Record<MuscleGroup, string> = {
+  shoulders: 'Deine Schultern sind', chest: 'Deine Brust ist', back: 'Dein Rücken ist', arms: 'Deine Arme sind', core: 'Dein Rumpf ist', legs: 'Deine Beine sind',
+};
+// Where each label floats, so that no two ever collide
+const SPOTS: Record<MuscleGroup, { top: string; right?: boolean }> = {
+  shoulders: { top: '16%', right: true }, arms: { top: '32%', right: true },
+  chest: { top: '18%' }, back: { top: '27%' }, core: { top: '36%' }, legs: { top: '45%' },
+};
+const PRIORITY: MuscleGroup[] = ['arms', 'back', 'chest', 'shoulders', 'legs', 'core'];
 
 export default function Body() {
+  const profile = useStore((s) => s.profile)!, sessions = useStore((s) => s.sessions), active = useStore((s) => s.active);
+  const start = useStore((s) => s.start), navigate = useNavigate();
   const [turn, setTurn] = useState(0);
   const panel = useRef<HTMLElement>(null);
+
+  const today = new Date();
+  const { done, planned } = weekSets(sessions, profile, today, active?.sets);
+  const ratio = weekHeat(done, planned);
+  const heat: Heat = { ...ratio, neutral: 0.6 };
   useScene({ kind: 'body', heat, turn }, panel);
+
+  const unit = active?.unit ?? nextUnit(profile, sessions, today);
+  const week = active?.week ?? programWeek(sessions);
+  const next = upcoming(profile, sessions, today, 2).find((u) => dayKey(u.date) !== dayKey(today));
+  const nextText = next ? `Nächstes Training: ${WEEKDAYS[weekday(next.date)]}, ${UNITS[next.unit].name}.` : '';
+
+  const byCold = [...PRIORITY].sort((a, b) => ratio[a] - ratio[b]);
+  const inUnit = new Set(steps(unit, week, profile).map((s) => EXERCISES[s.exercise].muscle));
+  const coldest = byCold.find((g) => inUnit.has(g) && ratio[g] < 1) ?? byCold[0];
+  const warmest = [...GROUPS].sort((a, b) => ratio[b] - ratio[a])[0];
+  const labels = [...new Set([warmest, byCold[0], byCold[1]])];
+
+  let title: string, text: string, button = 'Training starten';
+  if (active) {
+    title = 'Dein Training läuft noch.';
+    text = `${UNITS[active.unit].name}: ${active.sets.length} von ${steps(active.unit, active.week, profile).length} Sätzen geschafft.`;
+    button = 'Weitermachen';
+  } else if (GROUPS.every((g) => ratio[g] >= 1)) {
+    title = 'Alles warm.';
+    text = `Die Woche ist voll. ${nextText}`;
+    button = 'Trotzdem trainieren';
+  } else if (trainedOn(sessions, today)) {
+    title = 'Für heute reicht es.';
+    text = nextText;
+    button = 'Trotzdem trainieren';
+  } else if (profile.trainingDays.includes(weekday(today))) {
+    title = sessions.length === 0 ? 'Noch ist alles kalt.' : `${COLD_TEXT[coldest]} noch ${ratio[coldest] === 0 ? 'kalt' : 'nicht warm'}.`;
+    text = `Heute: ${UNITS[unit].name}. ${steps(unit, week, profile).length} Sätze in gut 20 Minuten.`;
+  } else {
+    title = 'Heute kühlst du ab.';
+    text = nextText;
+    button = 'Trotzdem trainieren';
+  }
+
+  const go = (which: UnitId) => {
+    unlockSound();
+    if (!active) start(which);
+    navigate('/training');
+  };
+
   return (
     <main>
       <header className="top">
-        <p>Woche 5</p>
-        <button className="glass round" onClick={() => setTurn(turn + 180)} aria-label={turn % 360 ? 'Von vorn zeigen' : 'Von hinten zeigen'}><ArrowsClockwise aria-hidden="true" /></button>
+        <p>Woche {week}</p>
+        <div className="header-actions">
+          <button className="glass round" onClick={() => navigate('/setup')} aria-label="Einrichtung ändern"><GearSix aria-hidden="true" /></button>
+          <button className="glass round" onClick={() => setTurn(turn + 180)} aria-label={turn % 360 ? 'Von vorn zeigen' : 'Von hinten zeigen'}><ArrowsClockwise aria-hidden="true" /></button>
+        </div>
       </header>
-      <ul className="tags">
-        <li className="right" style={{ top: '16%' }}><b>6/6</b>Schultern</li>
-        <li style={{ top: '18%' }}><b>3/6</b>Brust</li>
-        <li className="right" style={{ top: '32%' }}><b>0/6</b>Arme</li>
+      <ul className="tags" aria-label="Sätze diese Woche">
+        {labels.map((g) => (
+          <li key={g} className={SPOTS[g].right ? 'right' : undefined} style={{ top: SPOTS[g].top }}><b>{done[g]}/{planned[g]}</b>{MUSCLES[g]}</li>
+        ))}
       </ul>
       <section className="glass panel above-tabs" ref={panel}>
-        <h1>Deine Arme sind noch kalt.</h1>
-        <p>Heute: Rücken, Brust und Arme. 12 Sätze in 20 Minuten.</p>
-        <button className="cta">Training starten</button>
+        <h1>{title}</h1>
+        <p>{text}</p>
+        <button className="cta" onClick={() => go(unit)}>{button}</button>
+        {!active && EXTRA_WEEKS.includes(week) && <button className="plain" onClick={() => go('D')}>Zusatzeinheit Oberkörper</button>}
       </section>
       <Tabs />
     </main>

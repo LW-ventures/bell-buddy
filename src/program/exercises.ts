@@ -71,13 +71,13 @@ export const EXERCISES: Record<ExerciseId, Exercise> = {
     mistake: 'Zu nah am Stuhl stehen, sodass die Ferse abhebt, oder das Knie nach innen fallen lassen.',
   },
   pullthrough: {
-    id: 'pullthrough', name: 'Plank mit Durchziehen', muscle: 'core', warm: ['core', 'shoulders'], perSide: false, load: 'weight', dumbbell: false,
+    id: 'pullthrough', name: 'Plank mit Durch\u00ADziehen', muscle: 'core', warm: ['core', 'shoulders'], perSide: false, load: 'weight', dumbbell: false,
     start: { new: 4, experienced: 6 }, variants: tempo(8, 12, 'pullthrough', 'Füße enger zusammen'),
     how: ['Geh in den hohen Unterarmstütz auf den Händen, die Füße etwa hüftbreit, die Kettlebell liegt neben einer Hand.', 'Greif mit der anderen Hand unter dem Körper durch und zieh die Kettlebell auf die andere Seite.', 'Die Hüfte bleibt ruhig, dann wechsel die Hand. Jeder Zug zählt als eine Wiederholung.'],
     mistake: 'Die Hüfte mitdrehen oder den Po nach oben strecken.',
   },
   deadlift: {
-    id: 'deadlift', name: 'Einbeiniges Kreuzheben', muscle: 'legs', warm: ['legs', 'back'], perSide: true, load: 'weight', dumbbell: true,
+    id: 'deadlift', name: 'Einbeiniges Kreuz\u00ADheben', muscle: 'legs', warm: ['legs', 'back'], perSide: true, load: 'weight', dumbbell: true,
     start: { new: 10, experienced: 10 }, variants: tempo(8, 15, 'deadlift', slow),
     how: ['Steh auf einem Bein, die Kettlebell in der gegenüberliegenden Hand, das Standknie leicht gebeugt.', 'Kipp den Oberkörper aus der Hüfte nach vorn, das freie Bein geht gestreckt nach hinten, der Rücken bleibt gerade.', 'Sobald du die Dehnung hinten im Oberschenkel spürst, schieb die Hüfte nach vorn und richte dich auf.'],
     mistake: 'Den Rücken rund machen oder die Hüfte aufdrehen. Halte dich anfangs mit der freien Hand an der Wand fest.',
@@ -101,7 +101,7 @@ export const EXERCISES: Record<ExerciseId, Exercise> = {
     mistake: 'Den Ellenbogen nach vorn schieben oder mit dem Körper schwingen.',
   },
   triceps: {
-    id: 'triceps', name: 'Trizepsstrecken über Kopf', muscle: 'arms', warm: ['arms'], perSide: false, load: 'weight', dumbbell: false,
+    id: 'triceps', name: 'Trizeps\u00ADstrecken über Kopf', muscle: 'arms', warm: ['arms'], perSide: false, load: 'weight', dumbbell: false,
     start: { new: 6, experienced: 10 }, variants: tempo(10, 15, 'triceps', slow),
     how: ['Halte die Kettlebell mit beiden Händen am Griff über dem Kopf, die Kugel zeigt nach unten.', 'Beug nur die Ellenbogen und senk sie hinter den Kopf, die Oberarme bleiben neben den Ohren.', 'Streck die Arme wieder ganz durch.'],
     mistake: 'Die Ellenbogen weit ausstellen oder ins Hohlkreuz fallen.',

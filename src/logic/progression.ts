@@ -46,6 +46,13 @@ export function snapState(state: ExerciseState, ex: Exercise, profile: Profile):
   return { ...state, ...rung };
 }
 
+/** The weight to get past when an exercise has nothing harder left to offer, else null. */
+export function missingWeight(state: ExerciseState, ex: Exercise, profile: Profile): number | null {
+  const rungs = ladder(ex, profile), top = rungs[rungs.length - 1];
+  const maxed = state.variant === ex.variants.length - 1 && state.weight === top?.weight && state.target.every((t) => t === ex.variants[state.variant].hi);
+  return maxed ? top.weight : null;
+}
+
 export function advance(state: ExerciseState, ex: Exercise, profile: Profile, reps: number[], planned: number, feeling: Feeling): { state: ExerciseState; change: Change } {
   if (!reps.length) return { state, change: 'same' };
   const { lo, hi } = ex.variants[state.variant];

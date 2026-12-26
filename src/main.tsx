@@ -7,3 +7,5 @@ import { APP_NAME } from './config';
 
 document.title = APP_NAME;
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
+// Ask the browser not to throw the training history away when space gets tight
+void navigator.storage?.persist?.();

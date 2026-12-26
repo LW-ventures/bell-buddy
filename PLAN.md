@@ -1,6 +1,6 @@
 # Bauplan
 
-Status: **fertig zur Freigabe.** Gebaut wird erst nach ausdrücklichem OK des Auftraggebers.
+Status: **Phase 1 bis 3 gebaut.** Jetzt folgt das Probetraining. Phase 4 beginnt erst danach.
 
 Keine persönlichen Angaben in dieses Repo: Der Code soll später öffentlich liegen. Was die App können soll, steht in `PRODUCT.md`, wie sie aussieht in `DESIGN.md`.
 
@@ -63,21 +63,21 @@ Kettlebells haben Vorrang. Kurzhanteln werden erst angeboten, wenn keine schwere
 
 `localStorage` über zustand `persist`, ein Schlüssel, mit `version` und `migrate`. Beim Start `navigator.storage.persist()` anfragen.
 
-```ts
-type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6; // 0 = Montag
-type MuscleGroup = 'shoulders' | 'chest' | 'back' | 'arms' | 'core' | 'legs';
-interface Profile { name?: string; level: 'new' | 'experienced'; pushups: number; pullups: number;
-  kettlebells: number[]; dumbbells: number[]; trainingDays: Weekday[]; sportDays: Weekday[]; restShort: number; restLong: number; sound: boolean }
-interface ExerciseState { weight: number | null; tool: 'kettlebell' | 'dumbbell' | 'body'; variant: number; target: number[]; misses: number }
-interface SetLog { exercise: ExerciseId; reps: number; weight: number | null; variant: number; at: string }
-interface Session { id: string; unit: 'A' | 'B' | 'C' | 'D'; week: number; startedAt: string; endedAt: string; sets: SetLog[]; feeling?: 'easy' | 'right' | 'hard' }
-interface ActiveSession { unit: Session['unit']; startedAt: string; sets: SetLog[]; step: number; restUntil?: number }
-```
+Die Typen stehen in `src/logic/types.ts`, der Speicher in `src/store/useStore.ts`.
 
-- `ActiveSession` wird nach jedem Satz gespeichert. App geschlossen oder abgestürzt: weiter an derselben Stelle.
+- Die laufende Einheit (`ActiveSession`) wird nach jedem Schritt gespeichert. App geschlossen oder abgestürzt: weiter an derselben Stelle.
 - Bewegtes Gewicht = Gewicht mal Wiederholungen, bei „je Seite" mal 2. Körpergewicht zählt nicht mit.
 - Backup als JSON-Datei, Export und Import. Der Import prüft das Format, zeigt vorher, was ersetzt wird, und fragt nach.
 - Körpergewicht (freiwillig) als Liste aus Datum und Wert.
+
+### Beim Bauen festgelegt
+
+- Die Programmwoche ist eine Runde aus A, B und C, keine Kalenderwoche. Sie rückt erst weiter, wenn die Runde voll ist. Die Zahlen am Körper zählen dagegen die Kalenderwoche.
+- Wer früher aufhört, kann speichern. Die Einheit zählt für Runde und Serie ab der Hälfte der Sätze. Gewichte steigen nur bei Übungen mit allen Sätzen.
+- Eine verkürzte Woche 9 hebt keine Gewichte an.
+- Ohne Klimmzugstange ersetzt `row` den `pullup`.
+- D wird in Woche 5 bis 8 als Zusatz auf der Startseite angeboten und gehört nicht zur Runde.
+- Liegt zwischen zwei Sätzen eine lange Unterbrechung, zählt sie höchstens 5 Minuten zur Dauer.
 
 ## 4. Technik
 
@@ -120,6 +120,9 @@ Nach jeder Phase: Tests grün, `npm run build` ohne Fehler, Bildschirme bei 390 
 
 ## 6. Noch ungeprüft
 
+- Bedienung mit dem Finger auf einem echten Handy. Bisher nur im Browser am Rechner, mit nachgestellten Bildschirmgrößen.
+- Bildschirm-wach-halten und Ton auf dem Handy.
+- Die einarmige Swing-Variante zeigt in der Animation noch beide Hände.
 - Bildrate und Akku auf echten Handys. Auf dem Entwicklungsrechner ohne Grafikkarte läuft ein Bildschirm mit rund 25 Bildern pro Sekunde, ein Handy mit Grafikchip sollte deutlich darüber liegen.
 - Ton bei stummgeschaltetem iPhone. Bleibt er aus, zeigt die Pause zusätzlich ein Aufleuchten des ganzen Bildes.
 - `.ics`-Übergabe aus der installierten App auf dem iPhone.

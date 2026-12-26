@@ -2,9 +2,11 @@
 
 Private Trainings-App (PWA) für Kettlebell-Pläne: Einheiten auf Wochentage verteilen, geführt trainieren, Fortschritt sehen.
 
-- **Status:** Design „Wärmebild" ausgearbeitet in `design/thermal/`, Bauplan in `PLAN.md` wartet auf Freigabe. Noch keine App.
+- **Status:** Einrichtung und Trainingsmodus laufen (Phase 1 bis 3 aus `PLAN.md`). Plan- und Fortschrittsansicht, Backup, Kalender und Offline fehlen noch.
 - **Unterlagen:** `PRODUCT.md` (was und für wen), `DESIGN.md` (Aussehen), `PLAN.md` (Programm, Regeln, Bauphasen).
-- **Stack (geplant):** React, TypeScript, Vite, Three.js, Daten nur lokal auf dem Gerät.
-- **Start der Vorlage:** `npm install`, dann `npm run design` und <http://localhost:5190/thermal/> öffnen.
+- **Stack:** React, TypeScript, Vite, Three.js, zustand. Daten nur lokal auf dem Gerät.
+- **Start:** `npm install`, dann `npm run dev` und <http://localhost:5191> öffnen.
+- **Prüfen:** `npm test`, `npm run build`
+- **Vorlage ansehen:** `npm run design` und <http://localhost:5190/thermal/> öffnen.
 - **Figur neu erzeugen:** `node tools/build-figure.mjs`
 - **Deployment:** noch nichts veröffentlicht, geplant ist GitHub Pages.

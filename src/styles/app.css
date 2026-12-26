@@ -63,6 +63,8 @@ h2{font-size:1.25rem;line-height:1.2;letter-spacing:-.015em}
 .prog i:last-child{border-radius:2px 8px 8px 2px}
 .prog i[data-now]{background:rgb(255 246 224/.6)}
 .row{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem}
+.row>div{min-width:0}
+.row h1{hyphens:auto;overflow-wrap:anywhere}
 .set{font-size:.95rem;line-height:1.3;text-align:right;color:var(--ink-2);min-height:2.75rem;border-radius:.75rem;padding:.1rem .25rem;flex:none}
 .set u{text-decoration-color:rgb(255 246 224/.5);text-underline-offset:3px}
 .sub{color:var(--ink-2);font-size:.95rem;margin-top:.25rem}
@@ -119,4 +121,25 @@ h2{font-size:1.25rem;line-height:1.2;letter-spacing:-.015em}
   .sheet{transition:opacity 200ms}
   @starting-style{.sheet{transform:none;opacity:0}}
   .flash{animation-duration:600ms}
+}
+.handle{position:relative;width:100%;height:1.75rem;margin:-1.1rem 0 .25rem;touch-action:none;cursor:grab}
+.handle::after{content:'';position:absolute;left:50%;top:.7rem;width:2.5rem;height:.3rem;margin-left:-1.25rem;border-radius:9px;background:rgb(255 246 224/.35)}
+.sheet:focus{outline:none}
+.fallback{display:none}
+.stage[data-failed]~main .fallback{display:block}
+.header-actions{display:flex;gap:.5rem}
+.hint-motion{position:absolute;right:1rem;top:calc(var(--safe-top) + 4.75rem)}
+.field{display:flex;align-items:center;justify-content:space-between;margin-top:1.125rem;text-align:center}
+.field b{font-size:4.5rem;line-height:1;font-weight:480;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.count{color:var(--ink-2);font-size:.95rem;margin-bottom:.5rem}
+/* short phones: leave the figure some room */
+@media (max-height:700px){
+  .panel{padding:1rem 1rem .875rem}
+  h1{font-size:1.625rem}
+  .reps{margin-top:.25rem}
+  .reps b,.clock{font-size:4rem}
+  .cta{min-height:3.25rem;margin-top:.75rem}
+  .step{width:3.5rem;height:3.5rem}
+  .chips{margin-top:.75rem}
+  .facts{margin:.75rem 0}
 }

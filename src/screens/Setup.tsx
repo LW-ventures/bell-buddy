@@ -1,0 +1,86 @@
+import { useRef, useState, type ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Minus, Plus } from '@phosphor-icons/react';
+import { useScene } from '../figure/scene';
+import { useStore } from '../store/useStore';
+import { WEEKDAYS, WEEKDAYS_SHORT } from '../logic/dates';
+import type { Profile, Weekday } from '../logic/types';
+import { num } from '../ui/format';
+
+const BELLS = [4, 6, 8, 10, 12, 14, 16, 20, 24];
+const DUMBBELLS = [5, 7.5, 10, 12.5, 15, 20, 25];
+const EMPTY: Profile = { level: 'new', pushups: 10, pullups: 0, hasBar: true, kettlebells: [], dumbbells: [], trainingDays: [], sportDays: [], restShort: 30, restLong: 45, sound: true };
+
+const toggle = <T extends number>(list: T[], value: T) => (list.includes(value) ? list.filter((v) => v !== value) : [...list, value].sort((a, b) => a - b));
+
+function Stepper({ value, onChange, label }: { value: number; onChange: (v: number) => void; label: string }) {
+  return (
+    <div className="field">
+      <button className="step" onClick={() => onChange(Math.max(0, value - 1))} aria-label={`${label} weniger`}><Minus weight="bold" aria-hidden="true" /></button>
+      <b aria-live="polite">{value}</b>
+      <button className="step" onClick={() => onChange(Math.min(99, value + 1))} aria-label={`${label} mehr`}><Plus weight="bold" aria-hidden="true" /></button>
+    </div>
+  );
+}
+
+function Chips<T extends number>({ options, chosen, onChange, label }: { options: { value: T; text: string; name?: string }[]; chosen: T[]; onChange: (v: T[]) => void; label: string }) {
+  return (
+    <div className="chips" role="group" aria-label={label}>
+      {options.map((o) => <button key={o.value} aria-pressed={chosen.includes(o.value)} aria-label={o.name} onClick={() => onChange(toggle(chosen, o.value))}>{o.text}</button>)}
+    </div>
+  );
+}
+
+export default function Setup() {
+  const stored = useStore((s) => s.profile), save = useStore((s) => s.saveProfile), navigate = useNavigate();
+  const [p, setP] = useState<Profile>(stored ?? EMPTY);
+  const [at, setAt] = useState(0);
+  const panel = useRef<HTMLElement>(null);
+  useScene({ kind: 'cold' }, panel);
+
+  const set = (patch: Partial<Profile>) => setP((old) => ({ ...old, ...patch }));
+  const days = WEEKDAYS_SHORT.map((text, i) => ({ value: i as Weekday, text, name: WEEKDAYS[i] }));
+
+  const questions: { title: string; text?: string; body: ReactNode; ok: boolean }[] = [
+    { title: 'Wie viel Erfahrung hast du?', ok: true, body: (
+      <div className="chips choices" role="group" aria-label="Erfahrung">
+        <button aria-pressed={p.level === 'new'} onClick={() => set({ level: 'new' })}>Neu dabei<small>Leichtere Gewichte zum Start</small></button>
+        <button aria-pressed={p.level === 'experienced'} onClick={() => set({ level: 'experienced' })}>Mit Erfahrung<small>Du kennst Kettlebell-Übungen schon</small></button>
+      </div>) },
+    { title: 'Wie viele Liegestütze schaffst du am Stück?', ok: true, body: <Stepper value={p.pushups} onChange={(pushups) => set({ pushups })} label="Liegestütze" /> },
+    { title: 'Und Klimmzüge?', ok: true, body: (
+      <>
+        {p.hasBar && <Stepper value={p.pullups} onChange={(pullups) => set({ pullups })} label="Klimmzüge" />}
+        <div className="chips"><button aria-pressed={!p.hasBar} onClick={() => set({ hasBar: !p.hasBar })}>Ich habe keine Stange</button></div>
+      </>) },
+    { title: 'Welche Kettlebells hast du?', text: 'Alle Gewichte, die bei dir stehen.', ok: p.kettlebells.length > 0,
+      body: <Chips label="Kettlebells" options={BELLS.map((w) => ({ value: w, text: `${w} kg` }))} chosen={p.kettlebells} onChange={(kettlebells) => set({ kettlebells })} /> },
+    { title: 'Auch Kurzhanteln?', text: 'Gewicht je Hantel. Sie kommen erst zum Einsatz, wenn die Kettlebells zu leicht werden.', ok: true,
+      body: <Chips label="Kurzhanteln" options={DUMBBELLS.map((w) => ({ value: w, text: `${num(w)} kg` }))} chosen={p.dumbbells} onChange={(dumbbells) => set({ dumbbells })} /> },
+    { title: 'An welchen Tagen willst du trainieren?', text: 'Am besten drei, mit einem freien Tag dazwischen.', ok: p.trainingDays.length >= 2,
+      body: <Chips label="Trainingstage" options={days} chosen={p.trainingDays} onChange={(trainingDays) => set({ trainingDays })} /> },
+    { title: 'Machst du nebenbei anderen Sport?', text: 'Dann liegen die Beine möglichst nicht am Tag davor. Sonst einfach weiter.', ok: true,
+      body: <Chips label="Tage mit anderem Sport" options={days} chosen={p.sportDays} onChange={(sportDays) => set({ sportDays })} /> },
+  ];
+
+  const q = questions[at], last = at === questions.length - 1;
+  const next = () => {
+    if (!last) return setAt(at + 1);
+    save(p);
+    navigate('/');
+  };
+
+  return (
+    <main>
+      <section className="glass panel" ref={panel} key={at}>
+        <p className="count">Frage {at + 1} von {questions.length}</p>
+        <h1>{q.title}</h1>
+        {q.text && <p>{q.text}</p>}
+        {q.body}
+        <button className="cta" onClick={next} disabled={!q.ok}>{last ? 'Plan erstellen' : 'Weiter'}</button>
+        {at > 0 ? <button className="plain" onClick={() => setAt(at - 1)}>Zurück</button>
+          : stored && <button className="plain" onClick={() => navigate('/')}>Abbrechen</button>}
+      </section>
+    </main>
+  );
+}
