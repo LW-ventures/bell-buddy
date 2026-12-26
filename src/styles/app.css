@@ -212,6 +212,7 @@ h2{font-size:1.25rem;line-height:1.2;letter-spacing:-.015em}
 .count{color:var(--ink-2);font-size:.95rem;margin-bottom:.5rem}
 /* short phones: leave the figure some room */
 @media (max-height:700px){
+  .panel.reading{max-height:46dvh}
   .panel{padding:1rem 1rem .875rem}
   h1{font-size:1.625rem}
   .reps{margin-top:.25rem}

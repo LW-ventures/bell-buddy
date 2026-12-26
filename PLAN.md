@@ -1,6 +1,6 @@
 # Bauplan
 
-Status: **Phase 1 bis 3 gebaut.** Jetzt folgt das Probetraining. Phase 4 beginnt erst danach.
+Status: **Phase 1 bis 5 gebaut.** Die Phasen 1 bis 3 wurden im Browser ausprobiert, noch nicht in einem echten Training auf dem Handy. Phase 6 braucht eine ausdrückliche Freigabe.
 
 Keine persönlichen Angaben in dieses Repo: Der Code soll später öffentlich liegen. Was die App können soll, steht in `PRODUCT.md`, wie sie aussieht in `DESIGN.md`.
 
@@ -78,6 +78,13 @@ Die Typen stehen in `src/logic/types.ts`, der Speicher in `src/store/useStore.ts
 - Ohne Klimmzugstange ersetzt `row` den `pullup`.
 - D wird in Woche 5 bis 8 als Zusatz auf der Startseite angeboten und gehört nicht zur Runde.
 - Liegt zwischen zwei Sätzen eine lange Unterbrechung, zählt sie höchstens 5 Minuten zur Dauer.
+- Nach der Einrichtung zeigt die App einmal den Plan mit Einheiten, Übungen und Startgewichten.
+- Der letzte Satz lässt sich zurücknehmen, eine Übung für heute auslassen. Eine ausgelassene Übung steigert nicht.
+- Eine gelöschte Einheit ändert die vorgeschlagenen Gewichte nicht.
+- Die Kalenderdatei nutzt die Ortszeit ohne Zeitzone und erinnert 15 Minuten vorher.
+- Eine eingespielte Sicherung ersetzt alles, auch ein laufendes Training. Die erste Frage der Einrichtung bietet das Einspielen an, damit es auf einem leeren Gerät geht.
+- Offline: Seiten kommen zuerst aus dem Netz (4 s Grenze), sonst aus dem Paket. Ein neuer Service Worker übernimmt ohne erzwungenes Neuladen.
+- Das App-Symbol erzeugt `tools/build-icons.py`.
 
 ## 4. Technik
 
@@ -116,7 +123,7 @@ Nach jeder Phase: Tests grün, `npm run build` ohne Fehler, Bildschirme bei 390 
    Fertig, wenn die Ansicht mit 0, 1, 15 und 150 Einheiten stimmt.
 5. **Einstellungen und PWA.** Backup, Kalender-Export, Offline, App-Symbol, Manifest, Hinweis zum Installieren für iPhone und Android.
    Fertig, wenn die gebaute App ohne Netz startet und ein Backup auf einem leeren Gerät denselben Stand ergibt.
-6. **Gerätetest und Veröffentlichung.** Nur nach ausdrücklicher Freigabe: GitHub-Repo, Pages. Service Worker und Wake Lock brauchen HTTPS, über das Heimnetz sind sie nicht prüfbar.
+6. **Gerätetest und Veröffentlichung.** Nur nach ausdrücklicher Freigabe: GitHub-Repo, Pages. Service Worker und Wake Lock brauchen HTTPS, über das Heimnetz sind sie nicht prüfbar. Vorher klären, ob Impressum und Datenschutzseite nötig sind.
 
 ## 6. Noch ungeprüft
 
@@ -126,4 +133,6 @@ Nach jeder Phase: Tests grün, `npm run build` ohne Fehler, Bildschirme bei 390 
 - Bildrate und Akku auf echten Handys. Auf dem Entwicklungsrechner ohne Grafikkarte läuft ein Bildschirm mit rund 25 Bildern pro Sekunde, ein Handy mit Grafikchip sollte deutlich darüber liegen.
 - Ton bei stummgeschaltetem iPhone. Bleibt er aus, zeigt die Pause zusätzlich ein Aufleuchten des ganzen Bildes.
 - `.ics`-Übergabe aus der installierten App auf dem iPhone.
+- Sicherung speichern und einspielen auf dem Handy (Teilen-Menü und Dateiauswahl).
+- Installieren auf iPhone und Android. Geprüft ist nur, dass die gebaute App am Rechner ohne Server startet.
 - Übungsposen sind nach Lehrbuch gebaut, aber von keinem Trainer geprüft.

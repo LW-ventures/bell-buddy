@@ -2,11 +2,13 @@
 
 Private Trainings-App (PWA) für Kettlebell-Pläne: Einheiten auf Wochentage verteilen, geführt trainieren, Fortschritt sehen.
 
-- **Status:** Einrichtung und Trainingsmodus laufen (Phase 1 bis 3 aus `PLAN.md`). Plan- und Fortschrittsansicht, Backup, Kalender und Offline fehlen noch.
+- **Status:** Phase 1 bis 5 aus `PLAN.md` gebaut: Einrichtung, Training, Plan, Fortschritt, Einstellungen mit Sicherung und Kalender, offline fähig. Noch nicht auf einem echten Handy geprüft.
 - **Unterlagen:** `PRODUCT.md` (was und für wen), `DESIGN.md` (Aussehen), `PLAN.md` (Programm, Regeln, Bauphasen).
 - **Stack:** React, TypeScript, Vite, Three.js, zustand. Daten nur lokal auf dem Gerät.
 - **Start:** `npm install`, dann `npm run dev` und <http://localhost:5191> öffnen.
 - **Prüfen:** `npm test`, `npm run build`
+- **Gebaute App ansehen:** `npm run build`, `npm run preview` und <http://localhost:5192> öffnen. Nur so läuft der Offline-Betrieb.
+- **App-Symbol neu erzeugen:** `python tools/build-icons.py` (braucht Pillow)
 - **Vorlage ansehen:** `npm run design` und <http://localhost:5190/thermal/> öffnen.
 - **Figur neu erzeugen:** `node tools/build-figure.mjs`
-- **Deployment:** noch nichts veröffentlicht, geplant ist GitHub Pages.
+- **Deployment:** noch nichts veröffentlicht, geplant ist GitHub Pages. Installieren auf dem Handy geht erst dann, weil es HTTPS braucht.
