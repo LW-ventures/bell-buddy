@@ -8,9 +8,13 @@
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^6.0.0",
+    "@fontsource-variable/funnel-display": "^6.0.0",
     "@fontsource-variable/geist": "^6.0.0",
+    "@fontsource-variable/league-gothic": "^6.0.0",
     "@fontsource-variable/saira": "^6.0.0",
+    "@fontsource-variable/unbounded": "^6.0.0",
     "@phosphor-icons/web": "^2.1.2",
+    "cannon-es": "^0.20.0",
     "three": "^0.188.0"
   },
   "devDependencies": {

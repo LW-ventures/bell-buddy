@@ -1,0 +1,49 @@
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#e4e5e7;color:#16171a;font-family:'Funnel Display Variable',system-ui,sans-serif;min-height:100dvh}
+main{display:grid;grid-template-columns:repeat(3,390px);gap:52px;justify-content:center;padding:36px 24px 48px}
+ul{list-style:none}
+.phone{position:relative;width:100%;height:844px;border-radius:44px;overflow:hidden;isolation:isolate}
+figcaption{padding:20px 6px 0}
+figcaption h2{font-size:26px;font-weight:650;letter-spacing:-.02em}
+figcaption p{margin-top:6px;line-height:1.45;color:#45474d;max-width:36ch}
+
+/* Kampfabend: split-fountain print. Ink layer is black on white and multiplied over the gradient,
+   so everything white in it (also knocked-out type) shows the running colour. */
+.fight{background:linear-gradient(180deg,#ff5c9d 0%,#ff7f7a 20%,#ffe22e 50%,#d6ec2c 66%,#19c57a 100%)}
+.ink{position:absolute;inset:0;background:#fff;color:#000;mix-blend-mode:multiply;display:flex;flex-direction:column;padding:34px 16px 0;text-transform:uppercase}
+.ink hr{border:0;height:7px;background:#000;margin:11px 0}
+.ink hr.thin{height:3px}
+.fit{white-space:nowrap;line-height:1;width:100%}
+.fit span{display:block;width:max-content;transform-origin:0 0}
+.clash{position:relative;flex:1;min-height:0;margin:-14px -16px -34px;z-index:-1}
+.clash canvas{position:absolute;inset:0;width:100%;height:100%}
+.clash span{position:absolute;left:50%;top:50%;translate:-50% -50%;rotate:-7deg;background:#000;color:#fff;font:900 25px/1 'Archivo Variable',sans-serif;font-stretch:110%;padding:9px 15px 10px}
+.record{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:12px;font-family:'Archivo Variable',sans-serif;margin-bottom:15px}
+.record b{display:block;font-weight:900;font-size:33px;line-height:1;font-stretch:80%;letter-spacing:-.01em}
+.record span{display:block;text-transform:none;font-weight:650;font-size:13px;line-height:1.15;margin-top:4px}
+.bell-cta{background:#000;color:#fff;margin:0 -16px;padding:25px 22px 34px}
+
+/* Haufen */
+.pile{background:#a9cdf6;font-family:'Unbounded Variable',sans-serif;color:#141b4d}
+.pile canvas{position:absolute;inset:0;width:100%;height:100%}
+.count{position:absolute;left:0;right:0;top:118px;text-align:center;font-weight:900;font-size:236px;line-height:.8;letter-spacing:-.075em;color:#fff;text-indent:-.06em}
+.todo{position:absolute;left:24px;top:46px;font-size:17px;line-height:1.35;font-weight:500}
+.shelf{position:absolute;left:0;right:0;bottom:0;height:104px;background:#141b4d;color:#fff;display:flex;justify-content:space-between;align-items:center;padding:0 24px 12px;font-size:15px}
+.shelf b{font-weight:650}.shelf span{color:#c9dcff}
+
+/* Wärmebild */
+.heat{background:#0a0526;color:#fff6da}
+.heat canvas{position:absolute;inset:0;width:100%;height:100%}
+.heat li{position:absolute;top:var(--y);left:20px;font-size:15px;line-height:1.2}
+.heat li.r{left:auto;right:20px;text-align:right}
+.heat li b{display:block;font-size:25px;font-weight:500;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.hot b{color:#fff3bd}.mid b{color:#ff8a3c}.cold b{color:#a583ff}
+.msg{position:absolute;left:20px;right:20px;bottom:26px}
+.msg h1{font-size:43px;line-height:1;font-weight:450;letter-spacing:-.035em;max-width:8.5em}
+.scale{height:5px;margin:20px 0 18px;border-radius:9px;background:#ffffff24;overflow:hidden}
+.scale i{display:block;height:100%;width:66.7%;background:linear-gradient(90deg,#3a129a,#a3168f 32%,#f0482c 62%,#ffb01f 86%,#fff3bd)}
+.fire{height:62px;border-radius:99px;background:#fff3bd;color:#2a0708;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font-size:20px;font-weight:650}
+.fire span{font-weight:450;font-size:16px}
+
+@media (max-width:1320px){main{grid-template-columns:repeat(3,390px);justify-content:start;overflow-x:auto;scroll-snap-type:x proximity}figure{scroll-snap-align:center}}
+@media (max-width:900px){main{grid-template-columns:minmax(0,390px);justify-content:center;gap:56px;padding:16px 0 48px;overflow:visible}.phone{border-radius:0}figcaption{padding-inline:20px}}
