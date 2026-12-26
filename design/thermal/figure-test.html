@@ -1,0 +1,18 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><title>Figurprüfung</title><meta name="robots" content="noindex">
+<style>body{margin:0;background:#0b0529;overflow:hidden}canvas{display:block}</style><script type="module">
+// Contact sheet for checking poses: figure-test.html shows all movements at two phases,
+// ?ex=row shows one movement at eight phases, add &yaw=90 for another camera angle.
+import * as THREE from 'three';
+import { loadFigureData, Figure, fitCamera } from './figure/figure.js';
+import * as ex from './figure/exercises.js';
+const q = new URLSearchParams(location.search), one = q.get('ex');
+const data = await loadFigureData(new URL('./figure/figure.bin', import.meta.url));
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setPixelRatio(Math.min(2, devicePixelRatio)); r.setSize(innerWidth, innerHeight); r.setClearColor(0x0b0529); r.autoClear = false; document.body.append(r.domElement);
+const f = new Figure(data), s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, .1, 50); s.add(f.group);
+f.setHeat({ shoulders: .95, chest: .6, back: .6, arms: .3, core: .8, legs: .95, neutral: .55 });
+const cells = one ? Array.from({ length: 8 }, (_, i) => [one, i / 8]) : Object.keys(ex.meta).filter((k) => k !== 'stand').flatMap((k) => [[k, 0], [k, .46]]);
+const cols = one ? 4 : 10, rows = Math.ceil(cells.length / cols), w = innerWidth / cols, h = innerHeight / rows;
+r.clear(); r.setScissorTest(true);
+cells.forEach(([k, t], i) => { const x = (i % cols) * w, y = innerHeight - (Math.floor(i / cols) + 1) * h; r.setViewport(x, y, w, h); r.setScissor(x, y, w, h);
+  f.pose(ex[k](t)); fitCamera(cam, { ...ex.meta[k], yaw: Number(q.get('yaw') ?? ex.meta[k].yaw) }, w, h, 8, h - 8); r.render(s, cam); });
+</script></html>

@@ -1,0 +1,105 @@
+# Design: Wärmebild
+
+Verbindliche Vorlage ist `design/thermal/` (`npm run design`, dann <http://localhost:5190/thermal/>). Bei Widerspruch gilt der laufende Prototyp, nicht dieser Text. `design/round-2/` und die Dateien direkt in `design/` sind verworfene Richtungen.
+
+## Idee
+
+Die App ist eine Wärmebildkamera, die auf dich gerichtet ist. Eine einzige Skala von kalt nach heiß bedeutet überall dasselbe: **geschaffte Sätze geteilt durch geplante Sätze**. Sie färbt den Körper, den Kalender, die Balken und den Fortschrittsbalken im Training. Kein anderes Element benutzt diese Farben als Schmuck.
+
+## Farben
+
+| Name | Wert | Verwendung |
+| --- | --- | --- |
+| Night | `#0b0529` | Hintergrund, `theme-color`, Manifest |
+| Night 2 | `#1f0d58` | Mitte des radialen Hintergrundverlaufs |
+| Ink | `#fff7e0` | Überschriften, Zahlen |
+| Ink 2 | `#e6dcf3` | Fließtext und Beschriftung auf Glas |
+| White-hot | `#fff3c9` | nur der Hauptknopf, Text darauf `#2a0a1c` |
+| Ember | `#ffa326` | Fokusring, Textauswahl |
+
+Wärmeskala: `ramp(t)` in `design/thermal/ramp.js` für CSS, `rampGLSL` in `figure/heat-material.js` für den Shader. Ändert sich eine, muss die andere mit. Text trägt nie eine Skalenfarbe.
+
+Nur dunkel. Ein heller Modus würde das Wärmebild zerstören.
+
+## Schrift
+
+Funnel Display Variable, lokal über `@fontsource-variable/funnel-display`. Eine Familie für alles.
+
+| Rolle | Größe | Gewicht | Laufweite |
+| --- | --- | --- | --- |
+| Wiederholungszahl | 92px / 0.95 | 480 | -0.04em |
+| Überschrift | 34px / 1.04 | 520 | -0.025em |
+| Kartentitel | 20px / 1.2 | 520 | -0.015em |
+| Kennzahl | 23 bis 26px | 520 | -0.02em |
+| Text | 16px / 1.4 | 400 | 0 |
+| Beschriftung | 13 bis 15px | 400 bis 520 | 0 |
+
+In der App in `rem` umrechnen. Eingabefelder nie unter 16px. Zahlen in Listen mit `tabular-nums`. Deutsche Zahlen: `1.420 kg`, `2,5 kg`.
+
+## Milchglas
+
+Glas liegt immer **über dem warmen Körper**, damit dessen Wärme durchscheint. Das ist der Grund für das Material. Fertige Klasse: `.glass` in `design/thermal/style.css`.
+
+- Bedienfelder und Navigation: `rgb(24 9 58 / .62)`, Unschärfe 22px, Sättigung 165 %, helle Oberkante 1px.
+- Datenkarten: dichter, `rgb(20 7 50 / .7)`, damit Diagrammfarben Kontrast behalten.
+- Nie Glas auf Glas. Knöpfe auf Glas sind nur aufgehellt (`rgb(255 243 201 / .16)`) und haben keine eigene Unschärfe.
+- Höchstens zwei Glasflächen gleichzeitig über einer **bewegten** Figur. In Fortschritt und Plan steht das Hintergrundbild still.
+- Bögen (Erklärung, Einstellungen) kommen von unten, dahinter dunkelt ein Schleier ab, die Figur pausiert.
+- `prefers-reduced-transparency` und `prefers-contrast` haben feste Flächen als Ersatz, siehe Ende der CSS-Datei.
+- Das ist eine Annäherung an Apples Liquid Glass. Echte Lichtbrechung gibt es im Browser nicht zuverlässig.
+
+Formen: Bedienfeld 30px, Karte 26px, alles zum Drücken ist rund oder pillenförmig. Abstand zum Rand 12px plus Safe Area.
+
+## Figur
+
+Fertig, bitte unverändert übernehmen: `design/thermal/figure/`.
+
+- `figure.bin`: modellierte Figur (rund 35.000 Punkte, 1,4 MB) mit Skelett und Muskelgruppen je Punkt. Wird von `tools/build-figure.mjs` erzeugt.
+- `figure.js`: `Figure` (Pose, Wärme, Kettlebell, Geräte) und `fitCamera` (Bildausschnitt über dem Bedienfeld, für jede Displaygröße).
+- `exercises.js`: alle Übungen als Funktion einer Phase 0 bis 1, `mirror` für die andere Seite, `meta` mit Kamera und Tempo.
+- `heat-material.js`: Shader für Körper und kaltes Eisen.
+
+Regeln:
+
+- **Ein** `WebGLRenderer` für die ganze App, der beim Bildschirmwechsel bestehen bleibt. iPhones brechen bei mehreren WebGL-Kontexten ab.
+- Das Leuchten im Raum ist eine kleine Kopie des Bildes (ein Fünftel der Größe) mit CSS-Unschärfe dahinter.
+- `devicePixelRatio` höchstens 2. Liegt die Bildzeit über 60 Bilder im Schnitt über 24 ms, auf 1,5 und dann auf 1 senken.
+- Nicht rendern, wenn die Seite verborgen ist, ein Bogen offen ist oder ein Bildschirm ohne bewegte Figur zu sehen ist.
+- Ohne WebGL funktioniert die App weiter, statt der Figur steht der Übungsname groß im Bild.
+- Die Kettlebell ist kalt. Sie nimmt keine Wärmefarbe an.
+- Die Figur hat absichtlich kein Gesicht.
+
+## Bewegung
+
+- Der eine große Moment ist der Abschluss: Die trainierten Muskeln wärmen sich in 2,2 s auf (ease-out quart). Danach ist Ruhe.
+- Während des Trainings steigt die Wärme der beteiligten Muskeln nach jedem Satz ein Stück, 600 ms.
+- Knöpfe reagieren beim Drücken: `scale(.97)`, 140 ms, `cubic-bezier(.23,1,.32,1)`.
+- Bögen: 320 ms, `cubic-bezier(.32,.72,0,1)`, mit dem Finger schließbar, raus schneller als rein.
+- Bereichswechsel: 160 ms Überblendung, keine Wischanimation. Zahlen zählen nicht hoch.
+- Drehen der Figur: gedämpfte Annäherung, jederzeit umkehrbar.
+- `prefers-reduced-motion`: Die Figur steht in der Endposition der Übung und wechselt auf Knopfdruck zwischen Anfang und Ende, Wärme wird sofort gesetzt.
+
+## Diagramme
+
+| Frage | Form | Regeln |
+| --- | --- | --- |
+| Bin ich dran geblieben? | Kalender, 16 Wochen, ein Feld pro Tag | Farbe = Sätze des Tages durch geplante Sätze, heute mit Ring, Legende darunter |
+| Ist die Woche ausgewogen? | Balken je Muskel, `geschafft/geplant` | 12px hoch, sortiert nach Anteil, Zahl rechts |
+| Werde ich stärker? | Linie je Übung | eine Übung zur Zeit, 3px, nur der letzte Punkt beschriftet, Gewichtswechsel als senkrechte Haarlinie mit neuem Gewicht |
+| Wie viel habe ich bewegt? | Säulen je Woche | höchstens 24px breit, eine Farbe, aktuelle Woche beschriftet |
+| Körpergewicht (freiwillig) | Linie | eigenes Diagramm, nie zweite Achse |
+
+Gitterlinien `rgb(255 240 225 / .16)`, durchgezogen. Antippen zeigt Wert und Datum. Jedes Diagramm hat eine Tabelle als Alternative, erreichbar über „Als Tabelle". Ein leeres Diagramm sagt, wann es sich füllt: „Nach zwei Einheiten siehst du hier deine Kurve."
+
+## Bildschirme
+
+1. **Körper** (Start): Figur mit Wochenwärme, umdrehbar, drei Beschriftungen (die beiden kältesten Muskeln und der wärmste). Darunter eine Aussage, die heutige Einheit und ein Knopf. Aussage nach Zustand: „Deine Arme sind noch kalt.", „Alles warm.", am ruhigen Tag „Heute kühlst du ab." mit nächstem Termin.
+2. **Plan**: Woche als Liste, darunter die nächsten Einheiten. Antippen zeigt Übungen, Gewichte und Zielbereiche.
+3. **Training**: Balken aus so vielen Segmenten wie Sätzen, Figur, Name, Satz, Gewicht, Wiederholungen mit Minus und Plus, „Fertig". In der Pause ersetzt der Countdown die Wiederholungen im selben Bedienfeld, die Figur zeigt schon die nächste Übung.
+4. **Abschluss**: Aufwärmen der Muskeln, Dauer, bewegtes Gewicht, Bestwerte, „Wie schwer war es?".
+5. **Fortschritt**: Karten in der Reihenfolge der Tabelle oben.
+6. **Einrichtung und Einstellungen**: Schritt für Schritt, jeweils eine Frage pro Bildschirm. Die Figur steht kalt dahinter.
+
+## Verboten
+
+Verläufe in Text, Großbuchstaben-Labels über Überschriften, Emojis, Konfetti, farbige Schatten an Karten, zweite Akzentfarbe, Gedankenstriche in der Oberfläche, `transition: all`, Hover-Effekte ohne `(hover: hover)`, gesperrtes Zoomen.
