@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Kettlebell-App: drei Designrichtungen</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header class="bar">
+  <div class="tabs" role="group" aria-label="Variante">
+    <button data-v="a">Triebwerk</button><button data-v="b">Sichtbeton</button><button data-v="c">Rücklicht</button>
+  </div>
+  <div class="tabs screens" role="group" aria-label="Ansicht">
+    <button data-s="home">Start</button><button data-s="train">Training</button>
+  </div>
+</header>
+<main>
+  <section class="about" id="about" aria-live="polite"></section>
+  <div class="phone" id="home"></div>
+  <div class="phone" id="train"></div>
+</main>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
