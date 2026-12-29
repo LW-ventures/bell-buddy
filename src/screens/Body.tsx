@@ -3,13 +3,15 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowsClockwise, GearSix } from '@phosphor-icons/react';
 import { useScene, type Heat } from '../figure/scene';
 import Tabs from '../ui/Tabs';
+import Sheet from '../ui/Sheet';
+import { useCtx } from '../ui/useCtx';
 import { unlockSound } from '../ui/device';
 import { useStore } from '../store/useStore';
 import { EXERCISES, MUSCLES, type MuscleGroup } from '../program/exercises';
 import { EXTRA_WEEKS, PROGRAMS, programOf, UNITS, type UnitId } from '../program/program';
 import { WEEKDAYS, weekday, dayKey } from '../logic/dates';
 import { programWeek, steps } from '../logic/plan';
-import { nextUnit, trainedOn, upcoming } from '../logic/schedule';
+import { isTrainingDay, nextUnit, trainedOn, upcoming } from '../logic/schedule';
 import { remaining } from '../logic/session';
 import { allWarm, shownGroups, weekHeat, weekSets } from '../logic/stats';
 
@@ -25,12 +27,13 @@ const PRIORITY: MuscleGroup[] = ['arms', 'back', 'chest', 'shoulders', 'legs', '
 
 export default function Body() {
   const profile = useStore((s) => s.profile)!, sessions = useStore((s) => s.sessions), active = useStore((s) => s.active);
-  const start = useStore((s) => s.start), navigate = useNavigate();
+  const start = useStore((s) => s.start), move = useStore((s) => s.move), navigate = useNavigate(), ctx = useCtx();
+  const [asking, setAsking] = useState(false);
   const [turn, setTurn] = useState(0);
   const panel = useRef<HTMLElement>(null);
 
   const today = new Date();
-  const { done, planned } = weekSets(sessions, profile, today, active?.sets);
+  const { done, planned } = weekSets(ctx, today, active?.sets);
   const ratio = weekHeat(done, planned);
   const heat: Heat = { ...ratio, neutral: 0.6 };
   useScene({ kind: 'body', heat, turn }, panel);
@@ -38,7 +41,7 @@ export default function Body() {
   const unit = active?.unit ?? nextUnit(profile, sessions, today);
   const program = active ? programOf(active.unit) : PROGRAMS[profile.program];
   const week = active?.week ?? programWeek(sessions, program);
-  const next = upcoming(profile, sessions, today, 2).find((u) => dayKey(u.date) !== dayKey(today));
+  const next = upcoming(ctx, today, 2).find((u) => dayKey(u.date) !== dayKey(today));
   const nextText = next ? `Nächstes Training: ${WEEKDAYS[weekday(next.date)]}, ${UNITS[next.unit].name}.` : '';
 
   const shown = shownGroups(done, planned);
@@ -61,7 +64,7 @@ export default function Body() {
     title = 'Für heute reicht es.';
     text = nextText;
     button = 'Trotzdem trainieren';
-  } else if (profile.trainingDays.includes(weekday(today))) {
+  } else if (isTrainingDay(today, ctx)) {
     title = sessions.length === 0 ? 'Noch ist alles kalt.' : `${COLD_TEXT[coldest]} noch ${ratio[coldest] === 0 ? 'kalt' : 'nicht warm'}.`;
     text = `Heute: ${UNITS[unit].name}. ${steps(unit, week, profile).length} Sätze in ${program.duration}.`;
   } else {
@@ -75,6 +78,8 @@ export default function Body() {
     if (!active) start(which);
     navigate('/training');
   };
+  // On a free day the training can also take the place of the next one
+  const free = !active && !isTrainingDay(today, ctx) && !trainedOn(sessions, today);
 
   return (
     <main>
@@ -93,9 +98,16 @@ export default function Body() {
       <section className="glass panel above-tabs" ref={panel}>
         <h1>{title}</h1>
         <p>{text}</p>
-        <button className="cta" onClick={() => go(unit)}>{button}</button>
+        <button className="cta" onClick={() => (free && next ? setAsking(true) : go(unit))}>{button}</button>
         {!active && program.extra && EXTRA_WEEKS.includes(week) && <button className="plain" onClick={() => go(program.extra!)}>Zusatzeinheit {UNITS[program.extra].name}</button>}
       </section>
+      {asking && next && (
+        <Sheet title="Heute ist eigentlich frei." onClose={() => setAsking(false)}>
+          <button className="cta" onClick={() => { move(dayKey(next.date), dayKey(today)); go(unit); }}>Statt {WEEKDAYS[weekday(next.date)]}</button>
+          <button className="soft wide" onClick={() => go(unit)}>Zusätzlich</button>
+          <p>Exportierte Kalendertermine ändern sich nicht mit.</p>
+        </Sheet>
+      )}
       <Tabs />
     </main>
   );

@@ -11,6 +11,7 @@ import Columns from '../ui/charts/Columns';
 import { dayLabel, kg, num } from '../ui/format';
 import { ramp } from '../figure/ramp';
 import { useStore } from '../store/useStore';
+import { useCtx } from '../ui/useCtx';
 import { EXERCISES, MUSCLES, type ExerciseId } from '../program/exercises';
 import { UNITS } from '../program/program';
 import { dayKey } from '../logic/dates';
@@ -92,11 +93,12 @@ export default function Progress() {
   const profile = useStore((s) => s.profile)!, sessions = useStore((s) => s.sessions), deleteSession = useStore((s) => s.deleteSession);
   const [open, setOpen] = useState<Session | null>(null);
   const [all, setAll] = useState(false);
+  const ctx = useCtx();
 
   const today = new Date();
   const streak = weekStreak(sessions, today);
   const days = calendar(sessions, profile, today);
-  const { done, planned } = weekSets(sessions, profile, today);
+  const { done, planned } = weekSets(ctx, today);
   const ratio = weekHeat(done, planned);
   const weeks = weeklyVolume(sessions, today);
   const sets = sessions.flatMap((s) => s.sets.map((x) => ({ ...x, at: x.at || s.startedAt })));

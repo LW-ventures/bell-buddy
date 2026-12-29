@@ -2,7 +2,7 @@ import { EXERCISES, MUSCLES, type ExerciseId, type MuscleGroup } from '../progra
 import { PROGRAMS } from '../program/program';
 import { addDays, dayKey, startOfWeek, weekKey } from './dates';
 import { programWeek, steps } from './plan';
-import { upcoming } from './schedule';
+import { upcoming, type Ctx } from './schedule';
 import type { Profile, SetLog, Session } from './types';
 
 export const GROUPS = Object.keys(MUSCLES) as MuscleGroup[];
@@ -11,7 +11,8 @@ const zero = () => Object.fromEntries(GROUPS.map((g) => [g, 0])) as Record<Muscl
 export const inWeek = (sessions: Session[], date: Date) => sessions.filter((s) => weekKey(s.startedAt) === weekKey(date));
 
 /** Sets done and planned per muscle group in the calendar week of date. */
-export function weekSets(sessions: Session[], profile: Profile, date: Date, running: SetLog[] = []) {
+export function weekSets(ctx: Ctx, date: Date, running: SetLog[] = []) {
+  const { sessions, profile } = ctx;
   const done = zero(), planned = zero();
   for (const s of [...inWeek(sessions, date).flatMap((x) => x.sets), ...running]) done[EXERCISES[s.exercise].muscle]++;
   // The plan of the week as it looked on Monday: one unit per training day, at most one round.
@@ -19,7 +20,7 @@ export function weekSets(sessions: Session[], profile: Profile, date: Date, runn
   const monday = startOfWeek(date), sunday = dayKey(addDays(monday, 6)), program = PROGRAMS[profile.program];
   const before = sessions.filter((s) => dayKey(s.startedAt) < dayKey(monday));
   const week = programWeek(before, program);
-  for (const { date: d, unit } of upcoming(profile, before, monday, program.units.length)) {
+  for (const { date: d, unit } of upcoming({ ...ctx, sessions: before }, monday, program.units.length)) {
     if (dayKey(d) <= sunday) for (const step of steps(unit, week, profile)) planned[EXERCISES[step.exercise].muscle]++;
   }
   return { done, planned };

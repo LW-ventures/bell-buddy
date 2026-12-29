@@ -1,7 +1,10 @@
 import { PROGRAMS, UNITS, type Program, type UnitId } from '../program/program';
 import { addDays, dayKey, noon, weekday } from './dates';
 import { coreDone } from './plan';
-import type { Profile, Session } from './types';
+import type { Moves, Profile, Session, Trip } from './types';
+
+/** Everything that decides which day has which unit. */
+export interface Ctx { profile: Profile; sessions: Session[]; moves: Moves; trips: Trip[] }
 
 /** Units of the running round that are still open, in order. */
 export function openUnits(sessions: Session[], program: Program): UnitId[] {
@@ -22,14 +25,25 @@ export function nextUnit(profile: Profile, sessions: Session[], today: Date): Un
 
 export const trainedOn = (sessions: Session[], date: Date) => sessions.some((s) => s.counted && dayKey(s.startedAt) === dayKey(date));
 
-export function upcoming(profile: Profile, sessions: Session[], today: Date, count: number): { date: Date; unit: UnitId }[] {
+/** The one answer to "is there training on this day?". A move by hand beats the usual weekday. */
+export function isTrainingDay(date: Date, { profile, moves }: Ctx): boolean {
+  const key = dayKey(date);
+  if (Object.values(moves).includes(key)) return true;
+  if (key in moves) return false;
+  return profile.trainingDays.includes(weekday(date));
+}
+
+// Nobody is planned further ahead than this, and the search always ends
+const HORIZON = 120;
+
+export function upcoming(ctx: Ctx, today: Date, count: number): { date: Date; unit: UnitId }[] {
+  const { profile, sessions } = ctx;
   const out: { date: Date; unit: UnitId }[] = [];
-  if (!profile.trainingDays.length) return out;
   const program = PROGRAMS[profile.program];
   let queue = openUnits(sessions, program);
   let date = trainedOn(sessions, today) ? addDays(today, 1) : noon(today);
-  while (out.length < count) {
-    if (profile.trainingDays.includes(weekday(date))) {
+  for (let i = 0; i < HORIZON && out.length < count; i++) {
+    if (isTrainingDay(date, ctx)) {
       const [unit] = queue.splice(pick(queue, profile, date), 1);
       out.push({ date, unit });
       if (!queue.length) queue = [...program.units];

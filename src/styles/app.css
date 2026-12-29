@@ -246,6 +246,7 @@ h1{overflow-wrap:break-word}
 .header-actions{display:flex;gap:.5rem}
 .hint-motion{position:absolute;right:1rem;top:calc(var(--safe-top) + 4.75rem)}
 .card.plan-row{padding-block:.25rem}
+.move-title{font-size:1rem;font-weight:560;margin-top:1.25rem}
 .field{margin-top:1.125rem}
 .field .dial{--size:4.5rem;--room:2.5rem}
 /* Hold to confirm, the button fills with warmth */

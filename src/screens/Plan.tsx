@@ -4,6 +4,7 @@ import { CalendarPlus, CaretRight, Check } from '@phosphor-icons/react';
 import Screen from '../ui/Screen';
 import Sheet from '../ui/Sheet';
 import UnitList from '../ui/UnitList';
+import { useCtx } from '../ui/useCtx';
 import CalendarSheet from '../ui/CalendarSheet';
 import { unlockSound } from '../ui/device';
 import { useStore } from '../store/useStore';
@@ -12,16 +13,18 @@ import ProgramSheet from './ProgramSheet';
 import { addDays, dayKey, startOfWeek, weekday, WEEKDAYS, WEEKDAYS_SHORT } from '../logic/dates';
 import { programWeek, steps } from '../logic/plan';
 import { upcoming } from '../logic/schedule';
+import { freeDays, originalDay } from '../logic/moves';
 
 const date = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'numeric' });
+const shortName = (key: string) => WEEKDAYS_SHORT[weekday(`${key}T12:00:00`)];
 const list = (items: string[]) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} und ${items[items.length - 1]}`);
 
 /** Shown once after the setup: what you got. */
 function Welcome({ changed }: { changed: boolean }) {
   const profile = useStore((s) => s.profile)!, sessions = useStore((s) => s.sessions);
-  const navigate = useNavigate();
+  const navigate = useNavigate(), ctx = useCtx();
   const program = PROGRAMS[profile.program];
-  const week = programWeek(sessions, program), first = upcoming(profile, sessions, new Date(), 1)[0];
+  const week = programWeek(sessions, program), first = upcoming(ctx, new Date(), 1)[0];
   return (
     <Screen
       title={`${changed ? 'Dein Plan ist angepasst' : 'Dein Plan steht'}${profile.name && `, ${profile.name}`}.`}
@@ -45,15 +48,18 @@ function Welcome({ changed }: { changed: boolean }) {
 
 export default function Plan() {
   const profile = useStore((s) => s.profile)!, sessions = useStore((s) => s.sessions), active = useStore((s) => s.active);
-  const start = useStore((s) => s.start), navigate = useNavigate();
+  const start = useStore((s) => s.start), navigate = useNavigate(), ctx = useCtx();
+  const move = useStore((s) => s.move), unmove = useStore((s) => s.unmove), moves = useStore((s) => s.moves);
   const welcome = (useLocation().state as { welcome?: 'new' | 'changed' } | null)?.welcome;
-  const [open, setOpen] = useState<UnitId | null>(null);
+  const [open, setOpen] = useState<{ unit: UnitId; date?: Date } | null>(null);
   const [calendar, setCalendar] = useState(false);
   const [switching, setSwitching] = useState(false);
   if (welcome) return <Welcome changed={welcome === 'changed'} />;
 
   const today = new Date(), program = PROGRAMS[profile.program], week = programWeek(sessions, program);
-  const next = upcoming(profile, sessions, today, 6);
+  const next = upcoming(ctx, today, 6);
+  const todayKey = dayKey(today);
+  const movedFrom = (key: string) => { const from = originalDay(moves, key); return from === key ? null : shortName(from); };
   const monday = startOfWeek(today);
   const days = Array.from({ length: 7 }, (_, i) => {
     const day = addDays(monday, i), key = dayKey(day);
@@ -88,8 +94,9 @@ export default function Plan() {
               <span className="day">{WEEKDAYS_SHORT[weekday(day)]}<small>{date.format(day)}</small></span>
               <span>
                 {done.length ? done.map((s) => <span key={s.id} className="done">{UNITS[s.unit].name}<small>{s.sets.length} Sätze</small></span>)
-                  : planned ? <button onClick={() => setOpen(planned.unit)}>{UNITS[planned.unit].name}<small>geplant</small></button>
-                  : <span className="free">{sport ? 'Anderer Sport' : 'Frei'}</span>}
+                  : planned ? <button onClick={() => setOpen({ unit: planned.unit, date: planned.date })}>{UNITS[planned.unit].name}<small>{movedFrom(key) ? `verschoben von ${movedFrom(key)}` : 'geplant'}</small></button>
+                  : <span className="free">{moves[key] === null ? 'Fällt aus' : moves[key] ? `Verschoben auf ${shortName(moves[key]!)}` : sport ? 'Anderer Sport' : 'Frei'}</span>}
+                {!done.length && key >= todayKey && (moves[key] === null || (planned && movedFrom(key))) && <button className="link" onClick={() => unmove(key)}>Zurücknehmen</button>}
               </span>
               {done.length > 0 && <Check weight="bold" role="img" aria-label="geschafft" />}
             </li>
@@ -102,8 +109,8 @@ export default function Plan() {
         <ul className="rows">
           {next.slice(0, 4).map((u) => (
             <li key={dayKey(u.date)}>
-              <button onClick={() => setOpen(u.unit)}>
-                <span>{UNITS[u.unit].name}<small>{WEEKDAYS[weekday(u.date)]}, {date.format(u.date)}</small></span>
+              <button onClick={() => setOpen({ unit: u.unit, date: u.date })}>
+                <span>{UNITS[u.unit].name}<small>{WEEKDAYS[weekday(u.date)]}, {date.format(u.date)}{movedFrom(dayKey(u.date)) && `, verschoben von ${movedFrom(dayKey(u.date))}`}</small></span>
                 <CaretRight aria-hidden="true" />
               </button>
             </li>
@@ -117,7 +124,7 @@ export default function Plan() {
         <ul className="rows">
           {units.map((u) => (
             <li key={u}>
-              <button onClick={() => setOpen(u)}>
+              <button onClick={() => setOpen({ unit: u })}>
                 <span>{UNITS[u].name}<small>{u === program.extra ? 'Zusatz, freiwillig' : `${steps(u, week, profile).length} Sätze`}</small></span>
                 <CaretRight aria-hidden="true" />
               </button>
@@ -128,9 +135,21 @@ export default function Plan() {
       </section>
 
       {open && (
-        <Sheet title={UNITS[open].name} onClose={() => setOpen(null)}>
-          <UnitList unit={open} week={week} />
-          <button className="cta" onClick={() => train(open)}>{active ? 'Laufendes Training fortsetzen' : 'Jetzt trainieren'}</button>
+        <Sheet title={UNITS[open.unit].name} onClose={() => setOpen(null)}>
+          <UnitList unit={open.unit} week={week} />
+          <button className="cta" onClick={() => train(open.unit)}>{active ? 'Laufendes Training fortsetzen' : 'Jetzt trainieren'}</button>
+          {open.date && (
+            <>
+              <h3 className="move-title">Nur dieses Mal verschieben</h3>
+              <div className="chips" role="group" aria-label="Neuer Tag">
+                {freeDays(open.date, ctx, today).map((d) => (
+                  <button key={dayKey(d)} aria-label={`${WEEKDAYS[weekday(d)]}, ${date.format(d)}`} onClick={() => { move(dayKey(open.date!), dayKey(d)); setOpen(null); }}>{WEEKDAYS_SHORT[weekday(d)]} {date.format(d)}</button>
+                ))}
+              </div>
+              <button className="plain" onClick={() => { move(dayKey(open.date!), null); setOpen(null); }}>Ausfallen lassen</button>
+              <p className="note">Exportierte Kalendertermine ändern sich nicht mit.</p>
+            </>
+          )}
         </Sheet>
       )}
       {calendar && <CalendarSheet onClose={() => setCalendar(false)} />}

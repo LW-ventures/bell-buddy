@@ -5,7 +5,8 @@ import { programWeek, setsPerExercise, steps, unitPairs } from './plan';
 import { PROGRAMS, UNITS, type UnitId } from '../program/program';
 import { allWarm } from './stats';
 import { advance, ladder, missingWeight, snapState, startState } from './progression';
-import { nextUnit, openUnits, upcoming } from './schedule';
+import { isTrainingDay, nextUnit, openUnits, upcoming, type Ctx } from './schedule';
+import { freeDays, moveDay, undoMove } from './moves';
 import { finishSession } from './session';
 import { movedKg, newBests, trainingMinutes, weekHeat, weekSets, weekStreak } from './stats';
 import type { ActiveSession, ExerciseState, Profile, Session, SetLog } from './types';
@@ -18,6 +19,7 @@ const log = (exercise: SetLog['exercise'], reps: number, weight: number | null =
   ({ exercise, reps, weight, tool: weight === null ? 'body' : 'kettlebell', variant: 0, at: '' });
 const state = (extra: Partial<ExerciseState> = {}): ExerciseState => ({ weight: 6, tool: 'kettlebell', variant: 0, target: [8, 8, 8], misses: 0, ...extra });
 const press = EXERCISES.press;
+const ctx = (sessions: Session[] = [], p: Profile = profile, moves: Ctx['moves'] = {}): Ctx => ({ profile: p, sessions, moves, trips: [] });
 
 describe('start values', () => {
   it('follows the level and the equipment', () => {
@@ -116,14 +118,14 @@ describe('programme and schedule', () => {
     const p = { ...profile, sportDays: [4] as Profile['sportDays'] };
     const done = [session('A', '2026-03-03')];
     expect(nextUnit(p, done, day('2026-03-05'))).toBe('C');
-    expect(upcoming(p, done, day('2026-03-05'), 2).map((u) => u.unit)).toEqual(['C', 'B']);
+    expect(upcoming(ctx(done, p), day('2026-03-05'), 2).map((u) => u.unit)).toEqual(['C', 'B']);
   });
   it('does not swap when legs are the only unit left', () => {
     const p = { ...profile, sportDays: [4] as Profile['sportDays'] };
     expect(nextUnit(p, [session('A', '2026-03-03'), session('C', '2026-03-04')], day('2026-03-05'))).toBe('B');
   });
   it('plans from tomorrow once today is done', () => {
-    const next = upcoming(profile, [session('A', '2026-03-03')], day('2026-03-03'), 1)[0];
+    const next = upcoming(ctx([session('A', '2026-03-03')]), day('2026-03-03'), 1)[0];
     expect(dayKey(next.date)).toBe('2026-03-05');
   });
 });
@@ -146,7 +148,7 @@ describe('dates', () => {
 describe('statistics', () => {
   it('counts sets per muscle against the plan of the week', () => {
     const sets = [log('press', 10, 6), log('lateral', 12, 4), log('row', 12)];
-    const { done, planned } = weekSets([session('A', '2026-03-03', { sets })], profile, day('2026-03-05'));
+    const { done, planned } = weekSets(ctx([session('A', '2026-03-03', { sets })]), day('2026-03-05'));
     expect(planned).toEqual({ shoulders: 6, chest: 6, back: 6, arms: 6, core: 3, legs: 9 });
     expect(done).toMatchObject({ shoulders: 2, back: 1 });
     expect(weekHeat(done, planned).shoulders).toBeCloseTo(1 / 3);
@@ -215,7 +217,7 @@ describe('short and often', () => {
     expect(nextUnit(profile, done, day('2026-03-05'))).toBe('B');
   });
   it('plans one unit per training day of the week, at most one round', () => {
-    const total = (days: Profile['trainingDays']) => Object.values(weekSets([], { ...short, trainingDays: days }, day('2026-03-05')).planned).reduce((a, b) => a + b, 0);
+    const total = (days: Profile['trainingDays']) => Object.values(weekSets(ctx([], { ...short, trainingDays: days }), day('2026-03-05')).planned).reduce((a, b) => a + b, 0);
     expect([total([0, 2]), total([0, 2, 4]), total([0, 1, 3, 4]), total([0, 1, 2, 3, 4]), total([0, 1, 2, 3, 4, 5])]).toEqual([16, 24, 32, 40, 40]);
   });
   it('leaves a group without plan out of "all warm"', () => {
@@ -228,5 +230,53 @@ describe('short and often', () => {
       const list = unitPairs(id, { ...short, hasBar: false }).flat();
       expect(new Set(list).size, id).toBe(list.length);
     }
+  });
+});
+
+describe('moving a training day', () => {
+  // Training on Tuesday, Thursday and Saturday; 3 March 2026 is a Tuesday
+  const today = day('2026-03-02');
+  const days = (moves: Ctx['moves'], from = today, n = 3, p = profile) => upcoming(ctx([], p, moves), from, n).map((u) => dayKey(u.date));
+  const move = (moves: Ctx['moves'], from: string, to: string | null) => moveDay(moves, from, to, today);
+  it('pulls a day forward or pushes it back, the order of the units stays', () => {
+    expect(days(move({}, '2026-03-05', '2026-03-04'))).toEqual(['2026-03-03', '2026-03-04', '2026-03-07']);
+    const later = move({}, '2026-03-05', '2026-03-06');
+    expect(days(later)).toEqual(['2026-03-03', '2026-03-06', '2026-03-07']);
+    expect(upcoming(ctx([], profile, later), today, 3).map((u) => u.unit)).toEqual(['A', 'B', 'C']);
+  });
+  it('can move past Sunday and counts the set for the new week', () => {
+    const moves = move({}, '2026-03-07', '2026-03-09');
+    expect(days(moves, today, 4)).toEqual(['2026-03-03', '2026-03-05', '2026-03-09', '2026-03-10']);
+    const sum = (m: Ctx['moves']) => Object.values(weekSets(ctx([], profile, m), today).planned).reduce((a, b) => a + b, 0);
+    expect(sum(moves)).toBe(sum({}) - 12);
+  });
+  it('drops a day and brings it back', () => {
+    const moves = move({}, '2026-03-05', null);
+    expect(days(moves)).toEqual(['2026-03-03', '2026-03-07', '2026-03-10']);
+    expect(isTrainingDay(day('2026-03-05'), ctx([], profile, moves))).toBe(false);
+    expect(undoMove(moves, '2026-03-05')).toEqual({});
+  });
+  it('keeps the first day when moved twice, and moving home undoes it', () => {
+    const once = move({}, '2026-03-05', '2026-03-06');
+    expect(move(once, '2026-03-06', '2026-03-08')).toEqual({ '2026-03-05': '2026-03-08' });
+    expect(move(once, '2026-03-06', '2026-03-05')).toEqual({});
+    expect(undoMove(once, '2026-03-06')).toEqual({});
+  });
+  it('offers only free days from today until a week later', () => {
+    const free = freeDays(day('2026-03-05'), ctx(), today).map(dayKey);
+    expect(free).toEqual(['2026-03-02', '2026-03-04', '2026-03-06', '2026-03-08', '2026-03-09', '2026-03-11']);
+  });
+  it('forgets moves of past weeks', () => {
+    const old = { '2026-02-24': '2026-02-25', '2026-02-26': null };
+    expect(moveDay(old, '2026-03-05', null, today)).toEqual({ '2026-03-05': null });
+  });
+  it('swaps legs for other sport on the new day too', () => {
+    const p = { ...profile, sportDays: [5] as Profile['sportDays'] };
+    const moves = move({}, '2026-03-05', '2026-03-06');
+    expect(upcoming(ctx([session('A', '2026-03-02')], p, moves), day('2026-03-06'), 1)[0].unit).toBe('C');
+  });
+  it('works across the change to summer time', () => {
+    const t = day('2026-03-27'), moves = moveDay({}, '2026-03-28', '2026-03-29', t);
+    expect(days(moves, t, 2)).toEqual(['2026-03-29', '2026-03-31']);
   });
 });

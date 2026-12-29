@@ -7,6 +7,7 @@ import { finishSession, remaining, type States } from '../logic/session';
 import type { Data } from '../logic/backup';
 import type { ActiveSession, BodyWeight, Feeling, Moves, Profile, Rung, Session, Trip } from '../logic/types';
 import { fillStates, upgrade, VERSION } from '../logic/upgrade';
+import { moveDay, undoMove } from '../logic/moves';
 import { programOf, type UnitId } from '../program/program';
 
 interface State {
@@ -29,6 +30,9 @@ interface State {
   moves: Moves;
   trips: Trip[];
   logWeight(date: string, kg: number): void;
+  /** moves the training of a day, null drops it */
+  move(day: string, to: string | null): void;
+  unmove(day: string): void;
   removeWeight(date: string): void;
   deleteSession(id: string): void;
   restore(data: Data): void;
@@ -90,6 +94,9 @@ export const useStore = create<State>()(persist((set, get) => ({
     const result = finishSession(active, profile, exercises, feeling, new Date(), newId());
     set({ active: null, exercises: result.states, sessions: [...sessions, result.session] });
   },
+
+  move: (day, to) => set(({ moves }) => ({ moves: moveDay(moves, day, to, new Date()) })),
+  unmove: (day) => set(({ moves }) => ({ moves: undoMove(moves, day) })),
 
   logWeight: (date, kg) => set(({ bodyweight }) => ({ bodyweight: [...bodyweight.filter((w) => w.date !== date), { date, kg }].sort((a, b) => a.date.localeCompare(b.date)) })),
   removeWeight: (date) => set(({ bodyweight }) => ({ bodyweight: bodyweight.filter((w) => w.date !== date) })),

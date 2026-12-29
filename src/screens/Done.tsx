@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useScene } from '../figure/scene';
+import { useCtx } from '../ui/useCtx';
 import { num } from '../ui/format';
 import { useStore } from '../store/useStore';
 import { allWarm, GROUPS, movedKg, newBests, trainingMinutes, weekHeat, weekSets } from '../logic/stats';
@@ -11,11 +12,11 @@ const ANSWERS: [Feeling, string][] = [['easy', 'Leicht'], ['right', 'Passend'], 
 export default function Done({ active, planned: total, onLeave }: { active: ActiveSession; planned: number; onLeave: () => void }) {
   const profile = useStore((s) => s.profile)!, sessions = useStore((s) => s.sessions), finish = useStore((s) => s.finish);
   const undo = useStore((s) => s.undoSet);
-  const navigate = useNavigate();
+  const navigate = useNavigate(), ctx = useCtx();
   const panel = useRef<HTMLElement>(null);
 
   const today = new Date();
-  const before = weekSets(sessions, profile, today), after = weekSets(sessions, profile, today, active.sets);
+  const before = weekSets(ctx, today), after = weekSets(ctx, today, active.sets);
   useScene({
     kind: 'done',
     from: { ...weekHeat(before.done, before.planned), neutral: 0.6 },
