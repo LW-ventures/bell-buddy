@@ -9,5 +9,5 @@ Ergänzt die `CLAUDE.md` im übergeordneten Ordner.
 - Eine Phase nach der anderen, Fertig-Kriterien aus dem Plan wirklich prüfen, dann committen.
 - Logik zuerst als reine Funktion mit Test, dann die Oberfläche.
 - Keine persönlichen Angaben in Code, Tests, Beispieldaten oder Commits.
-- Nichts veröffentlichen, kein Remote anlegen, nichts pushen ohne ausdrückliche Freigabe.
+- Jeder Push auf `master` geht sofort live (GitHub Pages). Nichts pushen ohne ausdrückliche Freigabe.
 - Ist etwas im Plan unklar oder falsch, nachfragen statt raten.
