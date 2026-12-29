@@ -113,7 +113,8 @@ export default function Body() {
         ))}
       </ul>
       <section className="glass panel above-tabs" ref={panel}>
-        <h1 className="greeting"><small>{hello}</small> {line}</h1>
+        <h1 className="hi">{hello}</h1>
+        <p className="mood">{line}</p>
         <p>{text}</p>
         {!active && restartHint(ctx.trips, sessions, today) && <p>Nimm heute ruhig ein Gewicht leichter.</p>}
         <button className="cta" onClick={() => (free && next ? setAsking(true) : go(unit))}>{button}</button>

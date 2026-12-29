@@ -1,10 +1,10 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { CalendarBlank, ChartBar } from '@phosphor-icons/react';
-import TorsoIcon from './TorsoIcon';
+import BodyIcon from './BodyIcon';
 
 const tabs = [
-  { to: '/', label: 'Körper', Icon: TorsoIcon },
+  { to: '/', label: 'Körper', Icon: BodyIcon },
   { to: '/plan', label: 'Plan', Icon: CalendarBlank },
   { to: '/progress', label: 'Fortschritt', Icon: ChartBar },
 ];

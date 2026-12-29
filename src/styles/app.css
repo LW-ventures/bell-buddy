@@ -38,8 +38,8 @@ h2{font-size:1.25rem;line-height:1.2;letter-spacing:-.015em}
 .top{position:absolute;inset:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:calc(var(--safe-top) + 1rem) 1rem 0}
 .top p{font-size:1.25rem;font-weight:520;letter-spacing:-.015em}
 .top .hello{display:flex;min-width:0;white-space:nowrap}
-h1.greeting{font-size:1.625rem;line-height:1.12}
-.greeting small{display:block;font-size:1.0625rem;letter-spacing:-.01em;color:var(--ink-2);margin-bottom:.25rem}
+.panel .hi{font-size:1.8125rem}
+.panel .mood{max-width:none;margin-top:.375rem;font-size:1.0625rem;font-weight:520;letter-spacing:-.01em;color:var(--ink)}
 h1{overflow-wrap:break-word}
 .name-field{display:block;width:100%;min-height:3.375rem;margin-top:1.125rem;padding:0 1.25rem;border-radius:99px;font-size:1.125rem;background:rgb(255 243 201/.1);box-shadow:inset 0 0 0 1px rgb(255 240 225/.3)}
 .name-field::placeholder{color:#b7a8da}
@@ -262,7 +262,8 @@ h1{overflow-wrap:break-word}
 @media (max-height:700px){
   .panel.reading{max-height:46dvh}
   .panel{padding:1rem 1rem .875rem}
-  h1{font-size:1.625rem}
+  h1,.panel .hi{font-size:1.625rem}
+  .panel .mood{font-size:1rem}
   .reps{margin-top:.25rem}
   .clock{font-size:4rem}
   .reps .dial{--size:4rem}
