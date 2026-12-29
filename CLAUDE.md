@@ -1,4 +1,4 @@
-# Kettlebell-Trainer
+# Bell Buddy (Ordner `kettlebell-trainer`)
 
 Ergänzt die `CLAUDE.md` im übergeordneten Ordner.
 

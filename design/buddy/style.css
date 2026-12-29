@@ -1,0 +1,33 @@
+body{min-height:100dvh}
+main{display:grid;grid-template-columns:minmax(0,1fr) 24.375rem;gap:2.5rem;max-width:86rem;margin:0 auto;padding:1.5rem 2rem;align-items:center;min-height:100dvh}
+.cast h1{font-size:2.5rem}
+.row{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:.75rem;margin-top:1.25rem}
+#cast{position:absolute;left:0;top:0;width:100%;pointer-events:none;z-index:1}
+.row button{display:flex;flex-direction:column;justify-content:flex-start;text-align:left;border-radius:1.875rem;padding:calc(var(--shot) + .25rem) 1.25rem 1.25rem;background:rgb(255 240 225/.05);color:var(--ink-2)}
+.row button[aria-checked=true]{background:rgb(255 240 225/.13);box-shadow:inset 0 0 0 2px var(--ember)}
+.row b{font-size:1.5rem;font-weight:560;letter-spacing:-.02em;color:var(--ink)}
+.row span{margin-top:.25rem;font-size:.95rem;line-height:1.4}
+.moments{display:grid;grid-template-columns:repeat(3,1fr);gap:.375rem;margin-bottom:.75rem}
+.moments button{min-height:2.75rem;border-radius:99px;font-size:.95rem;font-weight:520;color:var(--ink-2)}
+.moments button[aria-pressed=true]{background:rgb(255 243 201/.17);color:var(--ink)}
+.phone{width:100%;height:min(46rem,100dvh - 9.5rem);border-radius:2.5rem;box-shadow:0 0 0 1px rgb(255 240 225/.14)}
+.phone .panel{overflow:visible;min-height:12.5rem;display:flex;flex-direction:column}
+.phone .cta{margin-top:auto}
+.say{min-height:5.25rem;padding-bottom:1rem}
+.say h2{font-size:1.8125rem;line-height:1.08;letter-spacing:-.025em}
+.say p{margin-top:.375rem;font-size:1.0625rem;color:var(--ink-2);max-width:30ch}
+.say span{opacity:0;transition:opacity 180ms var(--ease-out)}
+.say span.on{opacity:1}
+@media (max-width:1000px){
+  main{grid-template-columns:minmax(0,1fr);gap:1.5rem;padding:1.25rem 1rem}
+  .try{width:100%;max-width:24.375rem;margin:0 auto}
+  .phone{height:44rem}
+}
+@media (max-width:640px){
+  .cast h1{font-size:1.75rem}
+  .row{gap:.375rem}
+  .row button{padding:calc(var(--shot) + .25rem) .5rem .75rem;border-radius:1.25rem;text-align:center}
+  .row b{font-size:1.125rem}
+  .row span{display:none}
+  .row{padding-bottom:0}
+}

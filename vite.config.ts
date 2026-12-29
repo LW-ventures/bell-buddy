@@ -12,7 +12,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       manifest: {
         name: APP_NAME,
-        short_name: 'Kettlebell',
+        short_name: APP_NAME,
         description: 'Dein Kettlebell-Trainingsplan mit angeleitetem Training. Alle Daten bleiben auf deinem Gerät.',
         lang: 'de',
         start_url: './',

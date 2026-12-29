@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0529">
+<title>Bell Buddy: drei Entwürfe</title>
+</head>
+<body>
+<main>
+  <section class="cast" aria-label="Entwürfe">
+    <h1>Wer wird Bell Buddy?</h1>
+    <div class="row" role="radiogroup" aria-label="Entwurf auswählen">
+      <canvas id="cast" aria-hidden="true"></canvas>
+      <button role="radio" data-pick="glut"><b>Glut</b><span>Ohne Beine. Er hüpft, seine Hände schweben, und das Gesicht leuchtet von innen.</span></button>
+      <button role="radio" data-pick="gummi"><b>Gummi</b><span>Mit Beinen. Eine Cartoonfigur, die richtig läuft und viel mit den Armen redet.</span></button>
+      <button role="radio" data-pick="griff"><b>Griff</b><span>Mit kurzen Füßen. Seine Arme sind der Griff. Schließt er sie, ist er eine normale Kettlebell.</span></button>
+    </div>
+  </section>
+  <section class="try" aria-label="In der App">
+    <div class="moments" role="group" aria-label="Moment auswählen">
+      <button data-scene="hello">Begrüßung</button><button data-scene="pause">Pause</button><button data-scene="done">Geschafft</button>
+    </div>
+    <div class="app phone">
+      <div class="stage"><canvas id="glow" class="glow"></canvas><canvas id="scene"></canvas></div>
+      <div class="panel glass"><div class="say" aria-live="polite"></div><button class="cta" id="cta"></button></div>
+    </div>
+    <button class="plain" id="again">Noch einmal abspielen</button>
+  </section>
+</main>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
