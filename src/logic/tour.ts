@@ -19,7 +19,7 @@ export const STEPS: TourStep[] = [
   { id: 'intro', route: '/', go: 'next', text: 'Schön, dass du da bist. Ich zeig dir kurz, wo hier alles steht. Dauert eine Minute.' },
   { id: 'turn', route: '/', target: 'turn', go: 'tap', text: 'Das bist du. Trainierst du einen Muskel, wird er warm. Noch ist alles kalt, völlig normal. Tipp mal hier, dann drehst du dich um.' },
   { id: 'sets', route: '/', target: 'sets', go: 'next', text: 'Hier zählst du mit: geschaffte und geplante Sätze dieser Woche. Ist die Zahl voll, glüht der Muskel.' },
-  { id: 'toPlan', route: '/', target: 'tab-plan', go: 'tap', text: 'Jetzt zu deinem Plan. Tipp unten auf Plan.' },
+  { id: 'toPlan', route: '/', target: 'tab-plan', go: 'tap', text: 'Jetzt zu deinem Plan. Tipp hier auf Plan.' },
   // Without a next training there is nothing to open, and the sheet steps would send us straight back
   { id: 'next', route: '/plan', target: 'next', go: 'tap', text: 'Das ist dein nächstes Training. Tipp drauf, dann siehst du, was drinsteckt.', missing: 'toProgress' },
   { id: 'unit', route: '/plan', target: 'unit', go: 'next', text: 'Übung, Sätze, Gewicht. Das Gewicht ist nur ein Vorschlag, du kannst es beim Training jederzeit ändern.', missing: 'next' },

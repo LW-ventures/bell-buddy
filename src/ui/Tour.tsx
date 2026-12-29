@@ -7,6 +7,7 @@ import { buddyOn } from '../logic/buddy';
 import { upcoming } from '../logic/schedule';
 import { counter, following, stepOf, tourText, type TourStep } from '../logic/tour';
 import { UNITS } from '../program/program';
+import { WIDE } from './viewport';
 
 interface Box { top: number; left: number; width: number; height: number; radius: number; appW: number; appH: number }
 
@@ -34,7 +35,7 @@ function Guide({ step }: { step: TourStep }) {
   const goTour = useStore((s) => s.goTour), sessions = useStore((s) => s.sessions), profile = useStore((s) => s.profile)!;
   const ctx = useCtx(), navigate = useNavigate(), { pathname } = useLocation();
   const [found, setFound] = useState<{ el: HTMLElement; box: Box } | null>(null);
-  const [height, setHeight] = useState(180);
+  const [height, setHeight] = useState(180), [width, setWidth] = useState(448);
   const card = useRef<HTMLDivElement>(null), ring = useRef<HTMLDivElement>(null);
   const here = pathname === step.route;
   const next = following(step.id);
@@ -53,7 +54,7 @@ function Guide({ step }: { step: TourStep }) {
     const start = performance.now();
     let seen = start, last = '', revealed = false;
     const look = () => {
-      if (card.current) setHeight(card.current.offsetHeight);
+      if (card.current) { setHeight(card.current.offsetHeight); setWidth(card.current.offsetWidth); }
       const el = find(step.target);
       if (!el) {
         if (performance.now() - seen > LOST) goTour(step.missing ?? next);
@@ -113,7 +114,13 @@ function Guide({ step }: { step: TourStep }) {
   const below = box ? box.appH - (box.top + box.height) >= box.top : true;
   // Never off the screen, „Überspringen“ must stay in reach
   const fit = (v: number) => Math.max(8, Math.min(v, box!.appH - height - 8));
-  const place = !box ? { bottom: 24 } : below ? { top: fit(box.top + box.height + 12) } : { bottom: fit(box.appH - box.top + 12) };
+  const upright = !box ? { bottom: 24 } : below ? { top: fit(box.top + box.height + 12) } : { bottom: fit(box.appH - box.top + 12) };
+  // With room to the sides the card goes to its target, and next to the upright bar instead of over it
+  const rail = document.querySelector<HTMLElement>('.tabs')?.offsetWidth ?? 0;
+  const across = (v: number) => Math.max(rail + 32, Math.min(v, box!.appW - width - 20));
+  const place = !box || !matchMedia(WIDE).matches ? upright
+    : step.target?.startsWith('tab-') ? { left: across(box.left + box.width + 12), top: fit(box.top + (box.height - height) / 2) }
+    : { ...upright, left: across(box.left + (box.width - width) / 2) };
   const look: [number, number] = box ? [clamp(((box.left + box.width / 2) / box.appW - 0.2) * 1.6), below ? 0.8 : -0.8] : [0, 0];
 
   return (

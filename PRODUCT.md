@@ -6,7 +6,7 @@
 
 web
 
-Installierbare Web-App (PWA) für iPhone und Android, bedient fast nur am Handy im Hochformat. Desktop muss funktionieren, ist aber nicht das Ziel.
+Installierbare Web-App (PWA) für iPhone und Android, bedient fast nur am Handy im Hochformat, dazu am Tablet hoch und quer. Desktop muss funktionieren, ist aber nicht das Ziel.
 
 ## Stack
 

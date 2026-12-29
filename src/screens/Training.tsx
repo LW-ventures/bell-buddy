@@ -289,7 +289,7 @@ export default function Training() {
 
   return (
     <>
-      <main className="training" data-tip={card ? TIPS[card].target : undefined}>
+      <main className="side training" data-tip={card ? TIPS[card].target : undefined}>
         {/* Stays mounted over all exercises, so that the line can travel */}
         <Header total={isRound ? left[0].of : total} done={warming ? 0 : isRound ? left[0].set - 1 : active.sets.length} onClose={() => open('quit')} onInfo={warming ? undefined : () => open('info')} />
         {warming ? <Warmup key={active.warmup} {...props} /> : isRound ? <Round key={active.unit} {...props} restTip={restTip} step={left[0]} now={now} shown={ex.id} onShow={setLook} /> : <Work key={ex.id} {...props} restTip={restTip} planned={planned} step={left[0]} />}

@@ -1,3 +1,6 @@
+/** A tablet lying on its side, the same condition as in app.css */
+export const WIDE = '(min-width:1000px) and (min-aspect-ratio:11/10),(min-width:900px) and (min-height:600px) and (min-aspect-ratio:11/10)';
+
 interface View { installed: boolean; screen: number; page: number; safeTop: number }
 
 /**
@@ -22,4 +25,12 @@ export function watchCutShort() {
   };
   measure();
   addEventListener('resize', measure);
+}
+
+/** Phones stay upright in the installed app, their screen is too low for the training otherwise. Tablets may turn. */
+export function keepPhonesUpright() {
+  if (Math.min(screen.width, screen.height) >= 600) return;
+  const turn = screen.orientation as ScreenOrientation & { lock?: (to: string) => Promise<void> };
+  // Only installed apps may do this, everywhere else it is refused
+  turn?.lock?.('portrait').catch(() => {});
 }

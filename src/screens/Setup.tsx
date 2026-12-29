@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Dial from '../ui/Dial';
 import { stage, useScene } from '../figure/scene';
@@ -89,8 +89,8 @@ export default function Setup() {
   };
 
   return (
-    <main>
-      <section className="glass panel" ref={panel} key={at} style={keyboard ? { bottom: keyboard + 8 } : undefined}>
+    <main className="side">
+      <section className="glass panel" ref={panel} key={at} style={keyboard ? { bottom: keyboard + 8, '--keyboard': `${keyboard}px` } as CSSProperties : undefined}>
         <p className="count">Frage {at + 1} von {questions.length}</p>
         <h1>{q.title}</h1>
         {q.text && <p>{q.text}</p>}

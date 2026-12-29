@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowsClockwise, GearSix } from '@phosphor-icons/react';
 import { useScene, type Heat } from '../figure/scene';
@@ -109,7 +109,7 @@ export default function Body() {
   const free = !active && !paused && !isTrainingDay(today, ctx) && !trainedOn(sessions, today);
 
   return (
-    <main>
+    <main className="side home">
       <header className="top">
         <p className="hello">{trip ? 'Ferien' : `Woche ${week}`}</p>
         <div className="header-actions">
@@ -119,7 +119,7 @@ export default function Body() {
       </header>
       <ul className="tags" aria-label="Sätze diese Woche">
         {labels.map((g, i) => (
-          <li key={g} data-tour={i === 0 ? 'sets' : undefined} className={SPOTS[g].right ? 'right' : undefined} style={{ top: SPOTS[g].top }}><b>{done[g]}/{planned[g]}</b>{MUSCLES[g]}</li>
+          <li key={g} data-tour={i === 0 ? 'sets' : undefined} className={SPOTS[g].right ? 'right' : undefined} style={{ '--top': SPOTS[g].top } as CSSProperties}><b>{done[g]}/{planned[g]}</b>{MUSCLES[g]}</li>
         ))}
       </ul>
       <section className="glass panel above-tabs" ref={panel}>

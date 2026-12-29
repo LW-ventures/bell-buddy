@@ -58,7 +58,7 @@ export type TipId = 'warmup' | 'info' | 'reps' | 'round' | 'rest' | 'weight';
 | `intro` | Körper, kein Ziel | Knöpfe im Feld | siehe unten |
 | `turn` | `/`, Knopf zum Umdrehen | Tippen | Das bist du. Trainierst du einen Muskel, wird er warm. Noch ist alles kalt, völlig normal. Tipp mal hier, dann drehst du dich um. |
 | `sets` | `/`, erste Beschriftung am Körper | Weiter | Hier zählst du mit: geschaffte und geplante Sätze dieser Woche. Ist die Zahl voll, glüht der Muskel. |
-| `toPlan` | `/`, Reiter Plan | Tippen | Jetzt zu deinem Plan. Tipp unten auf Plan. |
+| `toPlan` | `/`, Reiter Plan | Tippen | Jetzt zu deinem Plan. Tipp hier auf Plan. |
 | `next` | `/plan`, erste Zeile unter „Als Nächstes“ | Tippen | Das ist dein nächstes Training. Tipp drauf, dann siehst du, was drinsteckt. |
 | `unit` | `/plan`, erste Übung im Bogen | Weiter | Übung, Sätze, Gewicht. Das Gewicht ist nur ein Vorschlag, du kannst es beim Training jederzeit ändern. |
 | `move` | `/plan`, „Nur dieses Mal verschieben“ | Weiter, schließt den Bogen | Keine Zeit an dem Tag? Hier schiebst du das Training. Und wenn du es mal vergisst, verfällt nichts. |

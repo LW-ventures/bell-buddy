@@ -23,7 +23,7 @@ export default function Exercise() {
 
   if (!ex || !state || !variant) return <Navigate to="/plan" replace />;
   return (
-    <main>
+    <main className="side">
       <header className="top">
         <button className="glass round" onClick={() => navigate(-1)} aria-label="Zurück"><ArrowLeft aria-hidden="true" /></button>
         {still && <button className="glass soft" onClick={() => setAtEnd(!atEnd)}>{atEnd ? 'Anfang zeigen' : 'Ende zeigen'}</button>}
