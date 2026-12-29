@@ -33,6 +33,7 @@ function Chips<T extends number>({ options, chosen, onChange, label }: { options
 
 export default function Setup() {
   const stored = useStore((s) => s.profile), save = useStore((s) => s.saveProfile), navigate = useNavigate();
+  const beginTour = useStore((s) => s.beginTour);
   const [p, setP] = useState<Profile>(stored ?? EMPTY);
   const [at, setAt] = useState(0);
   const panel = useRef<HTMLElement>(null);
@@ -81,6 +82,8 @@ export default function Setup() {
   const keyboard = useKeyboardInset(at === 0);
   const next = () => {
     if (!last) return setAt(at + 1);
+    // Only for someone new, not after changing the answers
+    if (!stored) beginTour();
     save({ ...p, name: p.name.trim() });
     navigate('/plan', { replace: true, state: { welcome: stored ? 'changed' : 'new' } });
   };

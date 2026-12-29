@@ -9,6 +9,8 @@ import type { ActiveSession, BodyWeight, Feeling, Moves, Profile, Rung, Session,
 import { fillStates, upgrade, VERSION } from '../logic/upgrade';
 import { moveDay, undoMove } from '../logic/moves';
 import { endTrip, saveTrip } from '../logic/trips';
+import { ALL_TIPS, type TipId, type TourId } from '../logic/tour';
+import { dayKey } from '../logic/dates';
 import { isHoliday, programOf, UNITS, type UnitId } from '../program/program';
 
 interface State {
@@ -32,6 +34,14 @@ interface State {
   /** day of Bell Buddy's last entrance, YYYY-MM-DD */
   greeted: string;
   greet(day: string): void;
+  /** where the guided tour stands, null when there is none */
+  tour: TourId | null;
+  /** tips of the first training that have not been shown yet */
+  tips: TipId[];
+  beginTour(): void;
+  goTour(step: TourId | null): void;
+  dropTip(tip: TipId): void;
+  noTips(): void;
   bodyweight: BodyWeight[];
   moves: Moves;
   trips: Trip[];
@@ -59,6 +69,8 @@ export const useStore = create<State>()(persist((set, get) => ({
   sessions: [],
   active: null,
   greeted: '',
+  tour: null,
+  tips: [],
   bodyweight: [],
   moves: {},
   trips: [],
@@ -74,8 +86,15 @@ export const useStore = create<State>()(persist((set, get) => ({
   })),
 
   greet: (greeted) => set({ greeted }),
+  // The entrance of the day would be one Bell Buddy too many
+  beginTour: () => set({ tour: 'intro', tips: [...ALL_TIPS], greeted: dayKey(new Date()) }),
+  goTour: (tour) => set({ tour }),
+  dropTip: (tip) => set(({ tips }) => ({ tips: tips.filter((t) => t !== tip) })),
+  noTips: () => set({ tips: [] }),
 
+  // Whoever trains has no use for the tour any more
   start: (unit) => set(({ sessions }) => ({
+    tour: null,
     active: { unit, week: isHoliday(unit) ? 1 : programWeek(sessions, programOf(unit)), startedAt: new Date().toISOString(), sets: [], warmup: 0, warmupUntil: null, restUntil: null, override: {}, ended: false },
   })),
 
@@ -119,7 +138,8 @@ export const useStore = create<State>()(persist((set, get) => ({
     const { active, profile, exercises, sessions } = get();
     if (!active || !profile) return;
     const result = finishSession(active, profile, exercises, feeling, new Date(), newId());
-    set({ active: null, exercises: result.states, sessions: [...sessions, result.session] });
+    // The tips belong to the first training only
+    set({ active: null, exercises: result.states, sessions: [...sessions, result.session], tips: [] });
   },
 
   move: (day, to) => set(({ moves }) => ({ moves: moveDay(moves, day, to, new Date()) })),
@@ -131,8 +151,8 @@ export const useStore = create<State>()(persist((set, get) => ({
   logWeight: (date, kg) => set(({ bodyweight }) => ({ bodyweight: [...bodyweight.filter((w) => w.date !== date), { date, kg }].sort((a, b) => a.date.localeCompare(b.date)) })),
   removeWeight: (date) => set(({ bodyweight }) => ({ bodyweight: bodyweight.filter((w) => w.date !== date) })),
   deleteSession: (id) => set(({ sessions }) => ({ sessions: sessions.filter((s) => s.id !== id) })),
-  restore: (data) => set({ profile: data.profile, exercises: fillStates(data.exercises, data.profile), sessions: data.sessions, bodyweight: data.bodyweight, moves: data.moves, trips: data.trips, active: null }),
-  reset: () => set({ profile: null, greeted: '', exercises: {}, sessions: [], bodyweight: [], moves: {}, trips: [], active: null }),
+  restore: (data) => set({ profile: data.profile, exercises: fillStates(data.exercises, data.profile), sessions: data.sessions, bodyweight: data.bodyweight, moves: data.moves, trips: data.trips, active: null, tour: null, tips: [] }),
+  reset: () => set({ profile: null, greeted: '', tour: null, tips: [], exercises: {}, sessions: [], bodyweight: [], moves: {}, trips: [], active: null }),
 }), {
   name: 'kettlebell-trainer',
   version: VERSION,
