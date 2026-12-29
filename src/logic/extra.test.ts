@@ -7,7 +7,7 @@ import { remaining } from './session';
 import { calendar, series, weeklyVolume } from './stats';
 import type { Profile, Session, SetLog } from './types';
 
-const profile: Profile = { level: 'new', pushups: 20, pullups: 6, hasBar: true, kettlebells: [6, 10], dumbbells: [], trainingDays: [1, 3], sportDays: [], restShort: 30, restLong: 45, sound: true };
+const profile: Profile = { name: '', figure: 'male', program: 'aufbau', level: 'new', pushups: 20, pullups: 6, hasBar: true, kettlebells: [6, 10], dumbbells: [], trainingDays: [1, 3], sportDays: [], restShort: 30, restLong: 45, sound: true };
 const day = (s: string) => new Date(`${s}T18:00:00`);
 const log = (exercise: SetLog['exercise'], reps: number, weight: number | null = 6): SetLog => ({ exercise, reps, weight, tool: 'kettlebell', variant: 0, at: '2026-03-03T18:00:00' });
 const session = (date: string, sets: SetLog[]): Session => ({ id: date, unit: 'A', week: 1, startedAt: day(date).toISOString(), endedAt: day(date).toISOString(), sets, counted: true });
@@ -57,14 +57,14 @@ describe('calendar file', () => {
 });
 
 describe('backup', () => {
-  const data: Data = { profile, exercises: { press: { weight: 6, tool: 'kettlebell', variant: 0, target: [8, 8, 8], misses: 0 } }, sessions: [session('2026-03-03', [log('press', 9)])], bodyweight: [{ date: '2026-03-03', kg: 72.5 }] };
+  const data: Data = { profile, exercises: { press: { weight: 6, tool: 'kettlebell', variant: 0, target: [8, 8, 8], misses: 0 } }, sessions: [session('2026-03-03', [log('press', 9)])], bodyweight: [{ date: '2026-03-03', kg: 72.5 }], moves: { '2026-03-05': null }, trips: [{ from: '2026-04-01', to: '2026-04-07', mode: 'off', days: [] }] };
   const text = writeBackup(data, day('2026-03-04'));
   it('comes back unchanged', () => {
     const result = readBackup(text);
     expect('backup' in result && result.backup).toMatchObject(data);
   });
   it('rejects foreign, newer and damaged files', () => {
-    for (const bad of ['', 'no json', '{}', '[1]', text.replace('"version": 1', '"version": 2'), text.replace('"press"', '"hack"'), text.replace('"reps": 9', '"reps": "9"'), text.replace('"variant": 0', '"variant": 99')]) {
+    for (const bad of ['', 'no json', '{}', '[1]', text.replace('"version": 2', '"version": 3'), text.replace('"press"', '"hack"'), text.replace('"reps": 9', '"reps": "9"'), text.replace('"variant": 0', '"variant": 99')]) {
       expect(readBackup(bad)).toHaveProperty('error');
     }
   });

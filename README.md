@@ -10,5 +10,5 @@ Private Trainings-App (PWA) für Kettlebell-Pläne: Einheiten auf Wochentage ver
 - **Gebaute App ansehen:** `npm run build`, `npm run preview` und <http://localhost:5192> öffnen. Nur so läuft der Offline-Betrieb.
 - **App-Symbol neu erzeugen:** `python tools/build-icons.py` (braucht Pillow)
 - **Vorlage ansehen:** `npm run design` und <http://localhost:5190/thermal/> öffnen.
-- **Figur neu erzeugen:** `node tools/build-figure.mjs`
+- **Figuren neu erzeugen:** `node design/figures-v2/sculpt.mjs male`, dasselbe mit `female`
 - **Deployment:** noch nichts veröffentlicht, geplant ist GitHub Pages. Installieren auf dem Handy geht erst dann, weil es HTTPS braucht.

@@ -13,5 +13,6 @@ export class Figure {
   material: ShaderMaterial;
   pose(pose: Pose): void;
   setHeat(heat: Record<string, number>): void;
+  dispose(): void;
 }
 export function fitCamera(cam: PerspectiveCamera, meta: Meta, w: number, h: number, top: number, bottom: number, zoom?: number): void;

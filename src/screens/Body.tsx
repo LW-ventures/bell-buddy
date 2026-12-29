@@ -77,7 +77,7 @@ export default function Body() {
   return (
     <main>
       <header className="top">
-        <p>Woche {week}</p>
+        <p className="hello">{profile.name && <><span>{profile.name}</span>,&nbsp;</>}Woche {week}</p>
         <div className="header-actions">
           <button className="glass round" onClick={() => navigate('/settings')} aria-label="Einstellungen"><GearSix aria-hidden="true" /></button>
           <button className="glass round" onClick={() => setTurn(turn + 180)} aria-label={turn % 360 ? 'Von vorn zeigen' : 'Von hinten zeigen'}><ArrowsClockwise aria-hidden="true" /></button>

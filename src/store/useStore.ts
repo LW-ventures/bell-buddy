@@ -5,7 +5,8 @@ import { snapState, startState } from '../logic/progression';
 import { programWeek, steps } from '../logic/plan';
 import { finishSession, remaining, type States } from '../logic/session';
 import type { Data } from '../logic/backup';
-import type { ActiveSession, BodyWeight, Feeling, Profile, Rung, Session } from '../logic/types';
+import type { ActiveSession, BodyWeight, Feeling, Moves, Profile, Rung, Session, Trip } from '../logic/types';
+import { fillStates, upgrade, VERSION } from '../logic/upgrade';
 import type { UnitId } from '../program/program';
 
 interface State {
@@ -25,6 +26,8 @@ interface State {
   undoSet(): void;
   skip(exercise: ExerciseId): void;
   bodyweight: BodyWeight[];
+  moves: Moves;
+  trips: Trip[];
   logWeight(date: string, kg: number): void;
   removeWeight(date: string): void;
   deleteSession(id: string): void;
@@ -44,6 +47,8 @@ export const useStore = create<State>()(persist((set, get) => ({
   sessions: [],
   active: null,
   bodyweight: [],
+  moves: {},
+  trips: [],
 
   saveProfile: (profile) => set(({ exercises }) => ({
     profile,
@@ -89,6 +94,15 @@ export const useStore = create<State>()(persist((set, get) => ({
   logWeight: (date, kg) => set(({ bodyweight }) => ({ bodyweight: [...bodyweight.filter((w) => w.date !== date), { date, kg }].sort((a, b) => a.date.localeCompare(b.date)) })),
   removeWeight: (date) => set(({ bodyweight }) => ({ bodyweight: bodyweight.filter((w) => w.date !== date) })),
   deleteSession: (id) => set(({ sessions }) => ({ sessions: sessions.filter((s) => s.id !== id) })),
-  restore: (data) => set({ profile: data.profile, exercises: data.exercises, sessions: data.sessions, bodyweight: data.bodyweight, active: null }),
-  reset: () => set({ profile: null, exercises: {}, sessions: [], bodyweight: [], active: null }),
-}), { name: 'kettlebell-trainer', version: 1, migrate: (persisted) => persisted as State }));
+  restore: (data) => set({ profile: data.profile, exercises: fillStates(data.exercises, data.profile), sessions: data.sessions, bodyweight: data.bodyweight, moves: data.moves, trips: data.trips, active: null }),
+  reset: () => set({ profile: null, exercises: {}, sessions: [], bodyweight: [], moves: {}, trips: [], active: null }),
+}), {
+  name: 'kettlebell-trainer',
+  version: VERSION,
+  migrate: (persisted, version) => upgrade(persisted as State, version),
+  // Runs on every load: exercises added later get their starting values without a new version number
+  merge: (persisted, current) => {
+    const state = { ...current, ...(persisted as Partial<State>) };
+    return state.profile ? { ...state, exercises: fillStates(state.exercises, state.profile) } : state;
+  },
+}));

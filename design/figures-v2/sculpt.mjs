@@ -8,7 +8,7 @@ import { writeFileSync } from 'node:fs';
 const KIND = process.argv[2] === 'female' ? 'female' : 'male', FEMALE = KIND === 'female';
 /** Picks the value for the figure being built: male, female */
 const mf = (m, f) => (FEMALE ? f : m);
-const OUT = new URL(`./${KIND}.bin`, import.meta.url);
+const OUT = new URL(`../../src/figure/${KIND}.bin`, import.meta.url);
 const CELL = 0.0088;
 
 // ---------- small vector helpers
@@ -201,7 +201,7 @@ for (let t = 0; t < tris.length; t += 3) {
 // Finer triangles where the face needs them: split marked edges, then pull the new points onto the surface
 for (let pass = 0; pass < 2; pass++) {
   const hem = (p) => FEMALE && p[0] < 0.3 && Math.min(Math.abs(p[1] - 0.135), Math.abs(1.062 + p[2] * 0.12 - p[1])) < (pass === 0 ? 0.012 : 0.007);
-  const wanted = (p) => hem(p) || p[1] > 1.585 && (pass === 0 ? p[2] > -0.04 : (p[2] > 0.035 && p[0] < 0.066 && p[1] < 1.77 && (pass === 1 || (p[1] > 1.622 && p[1] < 1.725 && p[0] < 0.052)))), mid = new Map(), out = [];
+  const wanted = (p) => hem(p) || p[1] > 1.585 && (pass === 0 ? p[2] > 0.03 : (p[2] > 0.035 && p[0] < 0.066 && p[1] < 1.77 && (pass === 1 || (p[1] > 1.622 && p[1] < 1.725 && p[0] < 0.052)))), mid = new Map(), out = [];
   const split = (a, b) => {
     const key = a < b ? `${a},${b}` : `${b},${a}`;
     if (mid.has(key)) return mid.get(key);

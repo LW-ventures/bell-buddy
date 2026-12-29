@@ -7,9 +7,10 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const TYPES = { Float32Array, Int16Array, Int8Array, Uint8Array, Uint16Array, Uint32Array };
 export const GROUPS = ['shoulders', 'chest', 'back', 'arms', 'core', 'legs', 'neutral'];
 
-let cache;
+const cache = new Map();
 export function loadFigureData(url) {
-  return (cache ??= fetch(url).then((r) => r.arrayBuffer()).then((buf) => {
+  if (!cache.has(url)) {
+    cache.set(url, fetch(url).then((r) => r.arrayBuffer()).then((buf) => {
     const size = new DataView(buf).getUint32(0, true);
     const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, size)));
     const get = (k) => { const { type, offset, length } = head.layout[k]; return new TYPES[type](buf, 4 + size + offset, length); };
@@ -25,7 +26,9 @@ export function loadFigureData(url) {
     g.setAttribute('heatB', new THREE.BufferAttribute(get('heatB'), 4, true));
     g.setIndex(new THREE.BufferAttribute(get('index'), 1));
     return { geometry: g, head };
-  }));
+    }).catch((e) => { cache.delete(url); throw e; }));
+  }
+  return cache.get(url);
 }
 
 /** Orientation that maps the rest frame (axis a, front f) onto the posed frame (axis a2, front f2). */
@@ -62,6 +65,13 @@ export class Figure {
     const d = head.arm.dir;
     this.armDir = { L: V(d[0], d[1], 0), R: V(-d[0], d[1], 0) };
     this.len = { upperArm: 0.29, foreArm: 0.26 + 0.075, thigh: this.rest.thighL.distanceTo(this.rest.shinL), shin: this.rest.shinL.distanceTo(this.rest.footL) };
+  }
+
+  /** Frees what the graphics card holds. The cached file data stays, it is uploaded again if this figure comes back. */
+  dispose() {
+    this.mesh.geometry.dispose(); this.mesh.skeleton.dispose(); this.material.dispose();
+    this.bell.geometry.dispose(); this.bell.material.dispose();
+    for (const m of this.props.children) m.geometry.dispose();
   }
 
   setHeat(h) { GROUPS.forEach((g, i) => { this.material.uniforms.uHeat.value[i] = h[g] ?? 0.62; }); }
@@ -121,7 +131,7 @@ export class Figure {
     }
     const key = JSON.stringify(k.props ?? []);
     if (key !== this.propKey) {
-      this.propKey = key; this.props.clear();
+      this.propKey = key; for (const m of this.props.children) m.geometry.dispose(); this.props.clear();
       for (const o of k.props ?? []) {
         const g = o.type === 'bar' ? new THREE.CapsuleGeometry(o.size[1] / 2, o.size[0], 6, 20).rotateZ(Math.PI / 2) : new RoundedBoxGeometry(...o.size, 4, 0.02);
         const mesh = new THREE.Mesh(g, this.bell.material); mesh.position.set(...o.p); this.props.add(mesh);

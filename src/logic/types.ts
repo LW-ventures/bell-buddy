@@ -7,7 +7,17 @@ export type Level = 'new' | 'experienced';
 export type Feeling = 'easy' | 'right' | 'hard';
 export type Tool = 'kettlebell' | 'dumbbell' | 'body';
 
+export type ProgramId = 'aufbau' | 'kurz';
+export type TripMode = 'same' | 'short' | 'off';
+/** A holiday. Dates are YYYY-MM-DD, `to` counts. */
+export interface Trip { from: string; to: string; mode: TripMode; days: Weekday[] }
+/** original day -> new day, null = dropped */
+export type Moves = Record<string, string | null>;
+
 export interface Profile {
+  name: string;
+  figure: 'male' | 'female';
+  program: ProgramId;
   level: Level;
   pushups: number;
   pullups: number;

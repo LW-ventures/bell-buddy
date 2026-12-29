@@ -29,8 +29,8 @@ export default function Settings() {
   const [sure, setSure] = useState(false);
 
   const backup = () => {
-    const { profile, exercises, sessions, bodyweight } = useStore.getState(), now = new Date();
-    void saveFile(`kettlebell-sicherung-${dayKey(now)}.json`, 'application/json', writeBackup({ profile: profile!, exercises, sessions, bodyweight }, now), true);
+    const { profile, exercises, sessions, bodyweight, moves, trips } = useStore.getState(), now = new Date();
+    void saveFile(`kettlebell-sicherung-${dayKey(now)}.json`, 'application/json', writeBackup({ profile: profile!, exercises, sessions, bodyweight, moves, trips }, now), true);
   };
 
   return (
@@ -38,7 +38,7 @@ export default function Settings() {
       <section className="glass card">
         <h2>Training</h2>
         <ul className="rows">
-          <li><button onClick={() => navigate('/setup')}><span>Einrichtung ändern<small>Gewichte, Geräte, Tage</small></span><CaretRight aria-hidden="true" /></button></li>
+          <li><button onClick={() => navigate('/setup')}><span>Einrichtung ändern<small>Name, Figur, Gewichte, Geräte, Tage</small></span><CaretRight aria-hidden="true" /></button></li>
         </ul>
         <label className="setting">
           <span>Ton am Ende der Pause</span>

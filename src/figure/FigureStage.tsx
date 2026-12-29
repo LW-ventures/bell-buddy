@@ -2,8 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Figure, fitCamera, loadFigureData, type Meta, type Pose } from './figure.js';
 import * as moves from './exercises.js';
-import figureUrl from './figure.bin?url';
-import { COLD, stage, type Heat, type Scene } from './scene';
+import maleUrl from './male.bin?url';
+import femaleUrl from './female.bin?url';
+import { useStore } from '../store/useStore';
+import { COLD, stage, type FigureKind, type Heat } from './scene';
+
+const URLS: Record<FigureKind, string> = { male: maleUrl, female: femaleUrl };
+const wanted = (): FigureKind => stage.preview ?? useStore.getState().profile?.figure ?? 'male';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const BODY: Meta = { at: [0, 0.92, 0], size: [0.95, 1.9], yaw: 0 };
@@ -21,8 +26,19 @@ function createEngine() {
   }));
   floor.rotation.x = -Math.PI / 2;
   scene.add(floor);
-  const ready = loadFigureData(figureUrl).then((data) => { const f = new Figure(data); scene.add(f.group); return f; });
-  return { renderer, scene, camera, ready };
+  // Loads a figure when another one is asked for; the old one stays on screen until the new one is there
+  const shown: { figure: Figure | null; kind: FigureKind | null; asked: FigureKind | null; failed: boolean } = { figure: null, kind: null, asked: null, failed: false };
+  const show = (kind: FigureKind) => {
+    if (shown.asked === kind) return;
+    shown.asked = kind;
+    loadFigureData(URLS[kind]).then((data) => {
+      if (shown.asked !== kind || shown.kind === kind) return;
+      if (shown.figure) { scene.remove(shown.figure.group); shown.figure.dispose(); }
+      shown.figure = new Figure(data); shown.kind = kind;
+      scene.add(shown.figure.group);
+    }).catch(() => { if (!shown.figure) shown.failed = true; else shown.asked = shown.kind; });
+  };
+  return { renderer, scene, camera, shown, show };
 }
 
 export default function FigureStage() {
@@ -31,20 +47,22 @@ export default function FigureStage() {
 
   useEffect(() => {
     try { engine ??= createEngine(); } catch { setFailed(true); return; }
-    const { renderer, scene, camera, ready } = engine;
+    const { renderer, scene, camera, shown, show } = engine;
     const box = host.current!, canvas = renderer.domElement;
     canvas.setAttribute('aria-hidden', 'true');
     box.append(canvas);
 
-    let figure: Figure | null = null, raf = 0, gone = false;
-    ready.then((f) => { if (!gone) figure = f; }).catch(() => setFailed(true));
+    let raf = 0;
 
     let ratio = Math.min(2, devicePixelRatio), sum = 0, frames = 0;
-    let prev = performance.now(), clock = 0, since = 0, turn = 0, last: Scene | null = null, lastKey = '';
+    let prev = performance.now(), clock = 0, since = 0, turn = 0, lastKey = '';
     const heat: Heat = { ...COLD };
 
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
+      show(wanted());
+      const { figure, kind } = shown;
+      if (shown.failed) setFailed(true);
       if (!figure) return;
       const elapsed = now - prev, s = stage.scene;
       const w = box.clientWidth, h = box.clientHeight;
@@ -62,10 +80,10 @@ export default function FigureStage() {
       const size = renderer.getSize(new THREE.Vector2());
       const resized = size.x !== w || size.y !== h || renderer.getPixelRatio() !== ratio;
       // A paused or still picture only needs redrawing when something about it changed
-      const signature = JSON.stringify(s) + panelTop;
-      if (fixed && !resized && last && signature === JSON.stringify(last) + box.dataset.top) return;
+      const signature = JSON.stringify(s) + panelTop + kind;
+      if (fixed && !resized && signature === box.dataset.signature) return;
       if (resized) { renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); }
-      last = s; lastKey = key; box.dataset.top = String(panelTop);
+      lastKey = key; box.dataset.signature = signature;
       if (!paused && !still.matches) clock += Math.min(0.05, dt);
       since += dt;
 
@@ -113,7 +131,7 @@ export default function FigureStage() {
       }
     };
     raf = requestAnimationFrame(tick);
-    return () => { gone = true; cancelAnimationFrame(raf); canvas.remove(); };
+    return () => { cancelAnimationFrame(raf); delete box.dataset.signature; canvas.remove(); };
   }, []);
 
   return (

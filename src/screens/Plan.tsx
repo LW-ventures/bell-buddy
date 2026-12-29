@@ -22,7 +22,7 @@ function Welcome({ changed }: { changed: boolean }) {
   const week = programWeek(sessions), first = upcoming(profile, sessions, new Date(), 1)[0];
   return (
     <Screen
-      title={changed ? 'Dein Plan ist angepasst.' : 'Dein Plan steht.'}
+      title={`${changed ? 'Dein Plan ist angepasst' : 'Dein Plan steht'}${profile.name && `, ${profile.name}`}.`}
       footer={<div className="footer"><button className="cta" onClick={() => navigate('/', { replace: true })}>Alles klar</button></div>}
     >
       <section className="glass card">

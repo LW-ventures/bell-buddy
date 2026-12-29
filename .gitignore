@@ -1,4 +1,3 @@
 node_modules
 dist
 .impeccable/hook.cache.json
-design/figures-v2/*.bin

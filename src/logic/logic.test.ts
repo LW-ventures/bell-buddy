@@ -8,7 +8,7 @@ import { finishSession } from './session';
 import { movedKg, newBests, trainingMinutes, weekHeat, weekSets, weekStreak } from './stats';
 import type { ActiveSession, ExerciseState, Profile, Session, SetLog } from './types';
 
-const profile: Profile = { level: 'new', pushups: 20, pullups: 6, hasBar: true, kettlebells: [4, 6, 10], dumbbells: [], trainingDays: [1, 3, 5], sportDays: [], restShort: 30, restLong: 45, sound: true };
+const profile: Profile = { name: '', figure: 'male', program: 'aufbau', level: 'new', pushups: 20, pullups: 6, hasBar: true, kettlebells: [4, 6, 10], dumbbells: [], trainingDays: [1, 3, 5], sportDays: [], restShort: 30, restLong: 45, sound: true };
 const day = (s: string) => new Date(`${s}T18:00:00`);
 const session = (unit: Session['unit'], date: string, extra: Partial<Session> = {}): Session =>
   ({ id: date + unit, unit, week: 1, startedAt: day(date).toISOString(), endedAt: day(date).toISOString(), sets: [], counted: true, ...extra });

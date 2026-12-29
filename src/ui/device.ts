@@ -1,5 +1,5 @@
 // Sound and wake lock: both only work after a tap and are allowed to fail silently.
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 let audio: AudioContext | null = null;
 
@@ -34,4 +34,19 @@ export function useWakeLock() {
     document.addEventListener('visibilitychange', request);
     return () => { gone = true; document.removeEventListener('visibilitychange', request); void lock?.release(); };
   }, []);
+}
+
+/** How much the on-screen keyboard covers at the bottom. The iPhone does not shrink the page for it. */
+export function useKeyboardInset(active: boolean) {
+  const [inset, setInset] = useState(0);
+  useEffect(() => {
+    const view = window.visualViewport;
+    if (!active || !view) return;
+    const measure = () => setInset(Math.max(0, Math.round(window.innerHeight - view.height - view.offsetTop)));
+    measure();
+    view.addEventListener('resize', measure);
+    view.addEventListener('scroll', measure);
+    return () => { view.removeEventListener('resize', measure); view.removeEventListener('scroll', measure); setInset(0); };
+  }, [active]);
+  return inset;
 }

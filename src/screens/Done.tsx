@@ -31,7 +31,7 @@ export default function Done({ active, planned: total, onLeave }: { active: Acti
     <main>
       <header className="top"><p>Training beendet</p></header>
       <section className="glass panel" ref={panel}>
-        <h1>{full ? 'Alles warm.' : active.sets.length >= total ? 'Geschafft.' : 'Gut, dass du da warst.'}</h1>
+        <h1>{full ? 'Alles warm' : active.sets.length >= total ? 'Geschafft' : 'Gut, dass du da warst'}{profile.name && `, ${profile.name}`}.</h1>
         <p>Woche {active.week}: {sum(after.done)} von {sum(after.planned)} Sätzen.</p>
         <dl className="facts">
           <div><dt>Dauer</dt><dd>{minutes} min</dd></div>
