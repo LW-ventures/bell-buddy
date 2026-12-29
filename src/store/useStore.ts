@@ -8,7 +8,8 @@ import type { Data } from '../logic/backup';
 import type { ActiveSession, BodyWeight, Feeling, Moves, Profile, Rung, Session, Trip } from '../logic/types';
 import { fillStates, upgrade, VERSION } from '../logic/upgrade';
 import { moveDay, undoMove } from '../logic/moves';
-import { programOf, type UnitId } from '../program/program';
+import { endTrip, saveTrip } from '../logic/trips';
+import { isHoliday, programOf, type UnitId } from '../program/program';
 
 interface State {
   profile: Profile | null;
@@ -33,6 +34,8 @@ interface State {
   /** moves the training of a day, null drops it */
   move(day: string, to: string | null): void;
   unmove(day: string): void;
+  saveTrip(trip: Trip, replaces?: string): void;
+  endTrip(from: string): void;
   removeWeight(date: string): void;
   deleteSession(id: string): void;
   restore(data: Data): void;
@@ -63,7 +66,7 @@ export const useStore = create<State>()(persist((set, get) => ({
   })),
 
   start: (unit) => set(({ sessions }) => ({
-    active: { unit, week: programWeek(sessions, programOf(unit)), startedAt: new Date().toISOString(), sets: [], warmup: 0, warmupUntil: null, restUntil: null, override: {}, ended: false },
+    active: { unit, week: isHoliday(unit) ? 1 : programWeek(sessions, programOf(unit)), startedAt: new Date().toISOString(), sets: [], warmup: 0, warmupUntil: null, restUntil: null, override: {}, ended: false },
   })),
 
   warm: (step) => set(running((active) => ({ warmup: step, warmupUntil: step < WARMUP_COUNT ? later(programOf(active.unit).warmup) : null }))),
@@ -97,6 +100,9 @@ export const useStore = create<State>()(persist((set, get) => ({
 
   move: (day, to) => set(({ moves }) => ({ moves: moveDay(moves, day, to, new Date()) })),
   unmove: (day) => set(({ moves }) => ({ moves: undoMove(moves, day) })),
+
+  saveTrip: (trip, replaces) => set(({ trips }) => ({ trips: saveTrip(trips, trip, replaces) })),
+  endTrip: (from) => set(({ trips }) => ({ trips: endTrip(trips, from, new Date()) })),
 
   logWeight: (date, kg) => set(({ bodyweight }) => ({ bodyweight: [...bodyweight.filter((w) => w.date !== date), { date, kg }].sort((a, b) => a.date.localeCompare(b.date)) })),
   removeWeight: (date) => set(({ bodyweight }) => ({ bodyweight: bodyweight.filter((w) => w.date !== date) })),

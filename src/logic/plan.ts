@@ -1,5 +1,5 @@
 import type { ExerciseId } from '../program/exercises';
-import { DELOAD_WEEK, UNITS, WEEKS, type Program, type UnitId } from '../program/program';
+import { DELOAD_WEEK, isHoliday, UNITS, WEEKS, type Program, type UnitId } from '../program/program';
 import type { Profile, Session } from './types';
 
 /** Sessions that count towards this programme. Each programme keeps its own place. */
@@ -8,8 +8,8 @@ export const coreDone = (sessions: Session[], program: Program) => sessions.filt
 /** Programme week 1..9. A week is one round of its units, not a calendar week: nothing expires. */
 export const programWeek = (sessions: Session[], program: Program) => (Math.floor(coreDone(sessions, program).length / program.units.length) % WEEKS) + 1;
 
-/** The last week is lighter by one set. */
-export const setsPerExercise = (unit: UnitId, week: number) => UNITS[unit].sets - (week === DELOAD_WEEK ? 1 : 0);
+/** The last week is lighter by one set. Holiday units are always done in full. */
+export const setsPerExercise = (unit: UnitId, week: number) => UNITS[unit].sets - (week === DELOAD_WEEK && !isHoliday(unit) ? 1 : 0);
 
 /** Without a pull-up bar, rowing takes the place of pull-ups. */
 export const unitPairs = (unit: UnitId, profile: Profile): [ExerciseId, ExerciseId][] =>

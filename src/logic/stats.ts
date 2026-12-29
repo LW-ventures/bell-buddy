@@ -1,9 +1,10 @@
 import { EXERCISES, MUSCLES, type ExerciseId, type MuscleGroup } from '../program/exercises';
-import { PROGRAMS } from '../program/program';
+import { isHoliday, PROGRAMS } from '../program/program';
+import { weekNeed } from './trips';
 import { addDays, dayKey, startOfWeek, weekKey } from './dates';
 import { programWeek, steps } from './plan';
 import { upcoming, type Ctx } from './schedule';
-import type { Profile, SetLog, Session } from './types';
+import type { Profile, SetLog, Session, Trip } from './types';
 
 export const GROUPS = Object.keys(MUSCLES) as MuscleGroup[];
 const zero = () => Object.fromEntries(GROUPS.map((g) => [g, 0])) as Record<MuscleGroup, number>;
@@ -15,13 +16,15 @@ export function weekSets(ctx: Ctx, date: Date, running: SetLog[] = []) {
   const { sessions, profile } = ctx;
   const done = zero(), planned = zero();
   for (const s of [...inWeek(sessions, date).flatMap((x) => x.sets), ...running]) done[EXERCISES[s.exercise].muscle]++;
-  // The plan of the week as it looked on Monday: one unit per training day, at most one round.
-  // Missed days do not change the number.
+  // The plan of the week as it looked on Monday: one unit per training day, of the main
+  // programme at most one round. Missed days do not change the number.
   const monday = startOfWeek(date), sunday = dayKey(addDays(monday, 6)), program = PROGRAMS[profile.program];
   const before = sessions.filter((s) => dayKey(s.startedAt) < dayKey(monday));
   const week = programWeek(before, program);
-  for (const { date: d, unit } of upcoming({ ...ctx, sessions: before }, monday, program.units.length)) {
-    if (dayKey(d) <= sunday) for (const step of steps(unit, week, profile)) planned[EXERCISES[step.exercise].muscle]++;
+  let main = 0;
+  for (const { date: d, unit } of upcoming({ ...ctx, sessions: before }, monday, 7)) {
+    if (dayKey(d) > sunday || (!isHoliday(unit) && main++ >= program.units.length)) continue;
+    for (const step of steps(unit, week, profile)) planned[EXERCISES[step.exercise].muscle]++;
   }
   return { done, planned };
 }
@@ -41,12 +44,18 @@ export const allWarm = (done: Record<MuscleGroup, number>, planned: Record<Muscl
 export const STREAK_MIN = 2;
 
 /** Weeks in a row with at least two sessions. The running week only adds to it, it never breaks it. */
-export function weekStreak(sessions: Session[], today: Date): number {
+export function weekStreak(sessions: Session[], today: Date, trips: Trip[] = []): number {
   const count = new Map<string, number>();
   for (const s of sessions) if (s.counted) count.set(weekKey(s.startedAt), (count.get(weekKey(s.startedAt)) ?? 0) + 1);
-  const full = (d: Date) => (count.get(weekKey(d)) ?? 0) >= STREAK_MIN;
+  // Weeks mostly on pause are stepped over, they neither count nor break the row
+  const full = (d: Date) => { const need = weekNeed(trips, d, STREAK_MIN); return need === null ? null : (count.get(weekKey(d)) ?? 0) >= need; };
+  const first = [...count.keys()].sort()[0];
   let n = full(today) ? 1 : 0;
-  for (let d = addDays(today, -7); full(d); d = addDays(d, -7)) n++;
+  for (let d = addDays(today, -7); first && weekKey(d) >= first; d = addDays(d, -7)) {
+    const ok = full(d);
+    if (ok === false) break;
+    if (ok) n++;
+  }
   return n;
 }
 

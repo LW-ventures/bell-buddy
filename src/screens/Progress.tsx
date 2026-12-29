@@ -96,7 +96,7 @@ export default function Progress() {
   const ctx = useCtx();
 
   const today = new Date();
-  const streak = weekStreak(sessions, today);
+  const streak = weekStreak(sessions, today, ctx.trips);
   const days = calendar(sessions, profile, today);
   const { done, planned } = weekSets(ctx, today);
   const ratio = weekHeat(done, planned);

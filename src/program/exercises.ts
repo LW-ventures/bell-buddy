@@ -1,7 +1,7 @@
 import type { MoveId } from '../figure/scene';
 
 export type MuscleGroup = 'shoulders' | 'chest' | 'back' | 'arms' | 'core' | 'legs';
-export type ExerciseId = 'pullup' | 'pushup' | 'press' | 'lateral' | 'splitsquat' | 'pullthrough' | 'deadlift' | 'swing' | 'row' | 'curl' | 'triceps' | 'goblet' | 'floorpress' | 'rearfly';
+export type ExerciseId = 'pullup' | 'pushup' | 'press' | 'lateral' | 'splitsquat' | 'pullthrough' | 'deadlift' | 'swing' | 'row' | 'curl' | 'triceps' | 'goblet' | 'floorpress' | 'rearfly' | 'pike' | 'prone' | 'taps' | 'lunge' | 'bridge' | 'dips';
 
 export const MUSCLES: Record<MuscleGroup, string> = { shoulders: 'Schultern', chest: 'Brust', back: 'Rücken', arms: 'Arme', core: 'Rumpf', legs: 'Beine' };
 
@@ -123,6 +123,36 @@ export const EXERCISES: Record<ExerciseId, Exercise> = {
     start: { new: 4, experienced: 4 }, variants: tempo(12, 20, 'rearfly', 'Oben 2 Sekunden halten'),
     how: ['Stütz dich mit einer Hand auf einen Stuhl, der Rücken ist gerade und fast waagerecht.', 'Heb den fast gestreckten Arm zur Seite, bis er auf Höhe des Rückens ist.', 'Lass ihn langsam sinken.'],
     mistake: 'Den Oberkörper aufdrehen oder den Ellenbogen stark beugen, dann wird es ein Rudern.',
+  },
+  pike: {
+    id: 'pike', name: 'Pike-Liegestütze', muscle: 'shoulders', warm: ['shoulders', 'arms'], perSide: false, load: 'body', dumbbell: false, variants: tempo(6, 12, 'pike', slow),
+    how: ['Geh in den Liegestütz und lauf mit den Füßen nach vorn, bis die Hüfte hoch über den Schultern steht.', 'Beug die Ellenbogen und senk den Kopf schräg nach vorn Richtung Boden.', 'Drück dich zurück, die Hüfte bleibt oben.'],
+    mistake: 'Die Hüfte sinken lassen, dann wird es ein normaler Liegestütz.',
+  },
+  prone: {
+    id: 'prone', name: 'Zug in Bauchlage', muscle: 'back', warm: ['back', 'shoulders'], perSide: false, load: 'body', dumbbell: false, variants: tempo(10, 20, 'prone', 'Hinten 2 Sekunden halten'),
+    how: ['Leg dich auf den Bauch, Arme nach vorn gestreckt, Brust leicht angehoben, Blick zum Boden.', 'Zieh die Ellenbogen Richtung Hüfte und die Schulterblätter zusammen.', 'Streck die Arme wieder nach vorn, ohne sie abzulegen.'],
+    mistake: 'Den Kopf in den Nacken legen oder mit Schwung hochkommen.',
+  },
+  taps: {
+    id: 'taps', name: 'Plank mit Schulter\u00ADtippen', muscle: 'core', warm: ['core', 'shoulders'], perSide: false, load: 'body', dumbbell: false, variants: tempo(16, 30, 'taps', 'Füße enger zusammen'),
+    how: ['Hoher Stütz auf den Händen, Füße etwas breiter als die Hüfte.', 'Tipp mit einer Hand auf die andere Schulter, dann wechsel.', 'Jedes Tippen zählt als eine Wiederholung.'],
+    mistake: 'Die Hüfte von Seite zu Seite kippen.',
+  },
+  lunge: {
+    id: 'lunge', name: 'Split Squat am Boden', muscle: 'legs', warm: ['legs'], perSide: true, load: 'body', dumbbell: false, variants: tempo(12, 20, 'lunge', slowPause),
+    how: ['Mach einen großen Schritt nach vorn, beide Füße bleiben stehen.', 'Senk das hintere Knie gerade nach unten bis knapp über den Boden.', 'Drück dich über den vorderen Fuß hoch.'],
+    mistake: 'Zu kurz stehen, sodass die vordere Ferse abhebt.',
+  },
+  bridge: {
+    id: 'bridge', name: 'Glute Bridge', muscle: 'legs', warm: ['legs', 'core'], perSide: false, load: 'body', dumbbell: false, variants: tempo(15, 25, 'bridge', 'Oben 3 Sekunden halten'),
+    how: ['Rückenlage, Füße nah am Po aufgestellt, Arme neben dem Körper.', 'Drück die Fersen in den Boden und heb die Hüfte, bis Schultern, Hüfte und Knie eine Linie bilden.', 'Oben kurz den Po anspannen, dann langsam ablassen.'],
+    mistake: 'Ins Hohlkreuz drücken statt aus dem Po zu arbeiten.',
+  },
+  dips: {
+    id: 'dips', name: 'Dips am Stuhl', muscle: 'arms', warm: ['arms', 'chest'], perSide: false, load: 'body', dumbbell: false, variants: tempo(8, 15, 'dips', slow),
+    how: ['Stütz dich hinter dir auf eine feste Stuhlkante oder Bank, die nicht wegrutscht.', 'Beug die Ellenbogen nach hinten und senk den Po, bis die Oberarme fast waagerecht sind.', 'Drück dich hoch, die Schultern bleiben unten.'],
+    mistake: 'Zu tief gehen oder die Schultern zu den Ohren ziehen. Bei Schulterschmerzen auslassen.',
   },
 };
 

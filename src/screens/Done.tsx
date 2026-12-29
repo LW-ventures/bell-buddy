@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useScene } from '../figure/scene';
 import { useCtx } from '../ui/useCtx';
+import { isHoliday } from '../program/program';
 import { num } from '../ui/format';
 import { useStore } from '../store/useStore';
 import { allWarm, GROUPS, movedKg, newBests, trainingMinutes, weekHeat, weekSets } from '../logic/stats';
@@ -33,7 +34,7 @@ export default function Done({ active, planned: total, onLeave }: { active: Acti
       <header className="top"><p>Training beendet</p></header>
       <section className="glass panel" ref={panel}>
         <h1>{full ? 'Alles warm' : active.sets.length >= total ? 'Geschafft' : 'Gut, dass du da warst'}{profile.name && `, ${profile.name}`}.</h1>
-        <p>Woche {active.week}: {sum(after.done)} von {sum(after.planned)} Sätzen.</p>
+        <p>{isHoliday(active.unit) ? 'Ferien, diese Woche' : `Woche ${active.week}`}: {sum(after.done)} von {sum(after.planned)} Sätzen.</p>
         <dl className="facts">
           <div><dt>Dauer</dt><dd>{minutes} min</dd></div>
           <div><dt>Bewegt</dt><dd>{num(movedKg(active.sets))} kg</dd></div>

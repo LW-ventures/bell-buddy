@@ -11,10 +11,12 @@ import { EXERCISES, MUSCLES, type MuscleGroup } from '../program/exercises';
 import { EXTRA_WEEKS, PROGRAMS, programOf, UNITS, type UnitId } from '../program/program';
 import { WEEKDAYS, weekday, dayKey } from '../logic/dates';
 import { programWeek, steps } from '../logic/plan';
-import { isTrainingDay, nextUnit, trainedOn, upcoming } from '../logic/schedule';
+import { isTrainingDay, nextUnit, programOn, trainedOn, upcoming } from '../logic/schedule';
+import { restartHint, tripOn } from '../logic/trips';
 import { remaining } from '../logic/session';
 import { allWarm, shownGroups, weekHeat, weekSets } from '../logic/stats';
 
+const until = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
 const COLD_TEXT: Record<MuscleGroup, string> = {
   shoulders: 'Deine Schultern sind', chest: 'Deine Brust ist', back: 'Dein Rücken ist', arms: 'Deine Arme sind', core: 'Dein Rumpf ist', legs: 'Deine Beine sind',
 };
@@ -38,9 +40,11 @@ export default function Body() {
   const heat: Heat = { ...ratio, neutral: 0.6 };
   useScene({ kind: 'body', heat, turn }, panel);
 
-  const unit = active?.unit ?? nextUnit(profile, sessions, today);
-  const program = active ? programOf(active.unit) : PROGRAMS[profile.program];
-  const week = active?.week ?? programWeek(sessions, program);
+  const unit = active?.unit ?? nextUnit(ctx, today);
+  const trip = tripOn(ctx.trips, today);
+  const paused = !active && trip?.mode === 'off' && !isTrainingDay(today, ctx) && !trainedOn(sessions, today);
+  const program = active ? programOf(active.unit) : programOn(today, ctx);
+  const week = active?.week ?? programWeek(sessions, PROGRAMS[profile.program]);
   const next = upcoming(ctx, today, 2).find((u) => dayKey(u.date) !== dayKey(today));
   const nextText = next ? `Nächstes Training: ${WEEKDAYS[weekday(next.date)]}, ${UNITS[next.unit].name}.` : '';
 
@@ -56,6 +60,10 @@ export default function Body() {
     title = 'Dein Training läuft noch.';
     text = `${UNITS[active.unit].name}: ${active.sets.length} von ${active.sets.length + remaining(steps(active.unit, active.week, profile), active.sets, active.skipped).length} Sätzen geschafft.`;
     button = 'Weitermachen';
+  } else if (paused) {
+    title = `Pause bis ${until.format(new Date(`${trip!.to}T12:00:00`))}.`;
+    text = nextText;
+    button = 'Trotzdem trainieren';
   } else if (allWarm(done, planned)) {
     title = 'Alles warm.';
     text = `Die Woche ist voll. ${nextText}`;
@@ -79,12 +87,12 @@ export default function Body() {
     navigate('/training');
   };
   // On a free day the training can also take the place of the next one
-  const free = !active && !isTrainingDay(today, ctx) && !trainedOn(sessions, today);
+  const free = !active && !paused && !isTrainingDay(today, ctx) && !trainedOn(sessions, today);
 
   return (
     <main>
       <header className="top">
-        <p className="hello">{profile.name && <><span>{profile.name}</span>,&nbsp;</>}Woche {week}</p>
+        <p className="hello">{profile.name && <><span>{profile.name}</span>,&nbsp;</>}{trip ? 'Ferien' : `Woche ${week}`}</p>
         <div className="header-actions">
           <button className="glass round" onClick={() => navigate('/settings')} aria-label="Einstellungen"><GearSix aria-hidden="true" /></button>
           <button className="glass round" onClick={() => setTurn(turn + 180)} aria-label={turn % 360 ? 'Von vorn zeigen' : 'Von hinten zeigen'}><ArrowsClockwise aria-hidden="true" /></button>
@@ -98,6 +106,7 @@ export default function Body() {
       <section className="glass panel above-tabs" ref={panel}>
         <h1>{title}</h1>
         <p>{text}</p>
+        {!active && restartHint(ctx.trips, sessions, today) && <p>Nimm heute ruhig ein Gewicht leichter.</p>}
         <button className="cta" onClick={() => (free && next ? setAsking(true) : go(unit))}>{button}</button>
         {!active && program.extra && EXTRA_WEEKS.includes(week) && <button className="plain" onClick={() => go(program.extra!)}>Zusatzeinheit {UNITS[program.extra].name}</button>}
       </section>

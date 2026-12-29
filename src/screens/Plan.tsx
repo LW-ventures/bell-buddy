@@ -10,13 +10,17 @@ import { unlockSound } from '../ui/device';
 import { useStore } from '../store/useStore';
 import { EXTRA_WEEKS, PROGRAMS, UNITS, WEEKS, type UnitId } from '../program/program';
 import ProgramSheet from './ProgramSheet';
+import TripSheet from './TripSheet';
 import { addDays, dayKey, startOfWeek, weekday, WEEKDAYS, WEEKDAYS_SHORT } from '../logic/dates';
 import { programWeek, steps } from '../logic/plan';
-import { upcoming } from '../logic/schedule';
+import { programOn, upcoming } from '../logic/schedule';
+import { tripOn } from '../logic/trips';
+import type { Trip } from '../logic/types';
 import { freeDays, originalDay } from '../logic/moves';
 
 const date = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'numeric' });
 const shortName = (key: string) => WEEKDAYS_SHORT[weekday(`${key}T12:00:00`)];
+const TRIP_TEXT = { same: 'Gleicher Umfang ohne Geräte', short: 'Kürzer ohne Geräte', off: 'Ganz aussetzen' };
 const list = (items: string[]) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} und ${items[items.length - 1]}`);
 
 /** Shown once after the setup: what you got. */
@@ -54,10 +58,13 @@ export default function Plan() {
   const [open, setOpen] = useState<{ unit: UnitId; date?: Date } | null>(null);
   const [calendar, setCalendar] = useState(false);
   const [switching, setSwitching] = useState(false);
+  const [trip, setTrip] = useState<Trip | 'new' | null>(null);
   if (welcome) return <Welcome changed={welcome === 'changed'} />;
 
   const today = new Date(), program = PROGRAMS[profile.program], week = programWeek(sessions, program);
   const next = upcoming(ctx, today, 6);
+  const now = programOn(today, ctx), away = tripOn(ctx.trips, today);
+  const trips = ctx.trips.filter((t) => t.to >= dayKey(today));
   const todayKey = dayKey(today);
   const movedFrom = (key: string) => { const from = originalDay(moves, key); return from === key ? null : shortName(from); };
   const monday = startOfWeek(today);
@@ -65,7 +72,7 @@ export default function Plan() {
     const day = addDays(monday, i), key = dayKey(day);
     return { day, key, done: sessions.filter((s) => dayKey(s.startedAt) === key), planned: next.find((u) => dayKey(u.date) === key), sport: profile.sportDays.includes(weekday(day)) };
   });
-  const units: UnitId[] = program.extra && EXTRA_WEEKS.includes(week) ? [...program.units, program.extra] : program.units;
+  const units: UnitId[] = !away && program.extra && EXTRA_WEEKS.includes(week) ? [...program.units, program.extra] : now.units;
 
   const train = (unit: UnitId) => {
     unlockSound();
@@ -74,7 +81,7 @@ export default function Plan() {
   };
 
   return (
-    <Screen title="Plan" sub={`Woche ${week} von ${WEEKS}`}>
+    <Screen title="Plan" sub={away ? 'Ferien' : `Woche ${week} von ${WEEKS}`}>
       <section className="glass card plan-row">
         <ul className="rows">
           <li>
@@ -95,13 +102,31 @@ export default function Plan() {
               <span>
                 {done.length ? done.map((s) => <span key={s.id} className="done">{UNITS[s.unit].name}<small>{s.sets.length} Sätze</small></span>)
                   : planned ? <button onClick={() => setOpen({ unit: planned.unit, date: planned.date })}>{UNITS[planned.unit].name}<small>{movedFrom(key) ? `verschoben von ${movedFrom(key)}` : 'geplant'}</small></button>
-                  : <span className="free">{moves[key] === null ? 'Fällt aus' : moves[key] ? `Verschoben auf ${shortName(moves[key]!)}` : sport ? 'Anderer Sport' : 'Frei'}</span>}
+                  : <span className="free">{moves[key] === null ? 'Fällt aus' : moves[key] ? `Verschoben auf ${shortName(moves[key]!)}` : tripOn(ctx.trips, day)?.mode === 'off' ? 'Pause' : sport ? 'Anderer Sport' : 'Frei'}</span>}
                 {!done.length && key >= todayKey && (moves[key] === null || (planned && movedFrom(key))) && <button className="link" onClick={() => unmove(key)}>Zurücknehmen</button>}
               </span>
               {done.length > 0 && <Check weight="bold" role="img" aria-label="geschafft" />}
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className="glass card">
+        <h2>Ferien</h2>
+        {trips.length > 0 && (
+          <ul className="rows">
+            {trips.map((t) => (
+              <li key={t.from}>
+                <button onClick={() => setTrip(t)}>
+                  <span>{date.format(new Date(`${t.from}T12:00:00`))} bis {date.format(new Date(`${t.to}T12:00:00`))}<small>{TRIP_TEXT[t.mode]}</small></span>
+                  <CaretRight aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {away && away.mode !== 'off' && <p className="note">Der Rücken lässt sich ohne Geräte nur leicht trainieren.</p>}
+        <button className="soft wide" onClick={() => setTrip('new')}>Ferien eintragen</button>
       </section>
 
       <section className="glass card">
@@ -154,6 +179,7 @@ export default function Plan() {
       )}
       {calendar && <CalendarSheet onClose={() => setCalendar(false)} />}
       {switching && <ProgramSheet onClose={() => setSwitching(false)} />}
+      {trip && <TripSheet trip={trip === 'new' ? null : trip} onClose={() => setTrip(null)} />}
     </Screen>
   );
 }

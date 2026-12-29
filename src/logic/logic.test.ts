@@ -7,9 +7,10 @@ import { allWarm } from './stats';
 import { advance, ladder, missingWeight, snapState, startState } from './progression';
 import { isTrainingDay, nextUnit, openUnits, upcoming, type Ctx } from './schedule';
 import { freeDays, moveDay, undoMove } from './moves';
+import { endTrip, restartHint, tripError } from './trips';
 import { finishSession } from './session';
 import { movedKg, newBests, trainingMinutes, weekHeat, weekSets, weekStreak } from './stats';
-import type { ActiveSession, ExerciseState, Profile, Session, SetLog } from './types';
+import type { ActiveSession, ExerciseState, Profile, Session, SetLog, Trip } from './types';
 
 const profile: Profile = { name: '', figure: 'male', program: 'aufbau', level: 'new', pushups: 20, pullups: 6, hasBar: true, kettlebells: [4, 6, 10], dumbbells: [], trainingDays: [1, 3, 5], sportDays: [], restShort: 30, restLong: 45, sound: true };
 const day = (s: string) => new Date(`${s}T18:00:00`);
@@ -117,12 +118,12 @@ describe('programme and schedule', () => {
   it('swaps legs away from the day before other sport', () => {
     const p = { ...profile, sportDays: [4] as Profile['sportDays'] };
     const done = [session('A', '2026-03-03')];
-    expect(nextUnit(p, done, day('2026-03-05'))).toBe('C');
+    expect(nextUnit(ctx(done, p), day('2026-03-05'))).toBe('C');
     expect(upcoming(ctx(done, p), day('2026-03-05'), 2).map((u) => u.unit)).toEqual(['C', 'B']);
   });
   it('does not swap when legs are the only unit left', () => {
     const p = { ...profile, sportDays: [4] as Profile['sportDays'] };
-    expect(nextUnit(p, [session('A', '2026-03-03'), session('C', '2026-03-04')], day('2026-03-05'))).toBe('B');
+    expect(nextUnit(ctx([session('A', '2026-03-03'), session('C', '2026-03-04')], p), day('2026-03-05'))).toBe('B');
   });
   it('plans from tomorrow once today is done', () => {
     const next = upcoming(ctx([session('A', '2026-03-03')]), day('2026-03-03'), 1)[0];
@@ -213,8 +214,8 @@ describe('short and often', () => {
     const done = [session('A', '2026-03-02'), session('K1', '2026-03-03'), session('K2', '2026-03-04')];
     expect(openUnits(done, PROGRAMS.aufbau)).toEqual(['B', 'C']);
     expect(openUnits(done, k)).toEqual(['K3', 'K4', 'K5']);
-    expect(nextUnit(short, done, day('2026-03-05'))).toBe('K3');
-    expect(nextUnit(profile, done, day('2026-03-05'))).toBe('B');
+    expect(nextUnit(ctx(done, short), day('2026-03-05'))).toBe('K3');
+    expect(nextUnit(ctx(done), day('2026-03-05'))).toBe('B');
   });
   it('plans one unit per training day of the week, at most one round', () => {
     const total = (days: Profile['trainingDays']) => Object.values(weekSets(ctx([], { ...short, trainingDays: days }), day('2026-03-05')).planned).reduce((a, b) => a + b, 0);
@@ -278,5 +279,72 @@ describe('moving a training day', () => {
   it('works across the change to summer time', () => {
     const t = day('2026-03-27'), moves = moveDay({}, '2026-03-28', '2026-03-29', t);
     expect(days(moves, t, 2)).toEqual(['2026-03-29', '2026-03-31']);
+  });
+});
+
+describe('holidays', () => {
+  // Training on Tuesday, Thursday and Saturday; 9 to 15 March 2026 is a full week
+  const trip = (from: string, to: string, mode: Trip['mode'] = 'same', days: Trip['days'] = []): Trip => ({ from, to, mode, days });
+  const away = (trips: Trip[], sessions: Session[] = []): Ctx => ({ ...ctx(sessions), trips });
+  it('trains without equipment on the usual days and returns to the same place', () => {
+    const trips = [trip('2026-03-09', '2026-03-15')];
+    const done = [session('A', '2026-03-03'), session('R1', '2026-03-10')];
+    expect(upcoming(away(trips, done), day('2026-03-11'), 4).map((u) => u.unit)).toEqual(['R2', 'R1', 'B', 'C']);
+    expect(nextUnit(away(trips, done), day('2026-03-17'))).toBe('B');
+    expect(programWeek(done, PROGRAMS.aufbau)).toBe(1);
+  });
+  it('uses the chosen days when short, and none when off', () => {
+    const short = [trip('2026-03-09', '2026-03-15', 'short', [0, 2])];
+    expect(upcoming(away(short), day('2026-03-09'), 3).map((u) => [dayKey(u.date), u.unit])).toEqual([['2026-03-09', 'S1'], ['2026-03-11', 'S2'], ['2026-03-17', 'A']]);
+    const off = away([trip('2026-03-09', '2026-03-15', 'off')]);
+    expect(dayKey(upcoming(off, day('2026-03-09'), 1)[0].date)).toBe('2026-03-17');
+    expect(nextUnit(off, day('2026-03-10'))).toBe('S1');
+  });
+  it('lets an explicit move win and ends the search during a long pause', () => {
+    const off = { ...away([trip('2026-03-09', '2026-04-30', 'off')]), moves: { '2026-03-07': '2026-03-10' } };
+    expect(isTrainingDay(day('2026-03-10'), off)).toBe(true);
+    expect(upcoming({ ...off, profile: { ...profile, trainingDays: [] } }, day('2026-03-01'), 5)).toHaveLength(1);
+  });
+  it('keeps full sets in the light week', () => {
+    expect(steps('R1', 9, profile)).toHaveLength(12);
+    expect(steps('S2', 9, profile)).toHaveLength(8);
+  });
+  it('steps over weeks of pause in the streak, but not over half ones', () => {
+    const weeks = ['2026-03-03', '2026-03-05', '2026-03-31', '2026-04-02'].map((d) => session('A', d));
+    const at = day('2026-04-03');
+    expect(weekStreak(weeks, at)).toBe(1);
+    expect(weekStreak(weeks, at, [trip('2026-03-09', '2026-03-29', 'off')])).toBe(2);
+    expect(weekStreak(weeks, at, [trip('2026-03-09', '2026-03-24', 'off')])).toBe(1);
+    // A running pause week does not break anything either
+    expect(weekStreak(weeks, day('2026-04-09'), [trip('2026-03-09', '2026-03-29', 'off'), trip('2026-04-06', '2026-04-12', 'off')])).toBe(2);
+  });
+  it('asks for fewer sessions when the short plan has one day', () => {
+    const done = [session('A', '2026-03-03'), session('B', '2026-03-05'), session('S1', '2026-03-09')];
+    expect(weekStreak(done, day('2026-03-13'), [trip('2026-03-09', '2026-03-15', 'short', [0])])).toBe(2);
+  });
+  it('refuses overlaps, long and past trips', () => {
+    const trips = [trip('2026-03-09', '2026-03-15')];
+    const t = day('2026-03-01');
+    expect(tripError(trips, trip('2026-03-15', '2026-03-20'), t)).not.toBeNull();
+    expect(tripError(trips, trip('2026-03-10', '2026-03-20'), t, '2026-03-09')).toBeNull();
+    expect(tripError([], trip('2026-03-01', '2026-04-30'), t)).toBe('Höchstens 60 Tage.');
+    expect(tripError([], trip('2026-02-01', '2026-02-10'), t)).not.toBeNull();
+    expect(tripError([], trip('2026-03-02', '2026-03-03', 'short'), t)).not.toBeNull();
+  });
+  it('ends early or deletes a trip that has not begun', () => {
+    const trips = [trip('2026-03-09', '2026-03-20'), trip('2026-05-01', '2026-05-07')];
+    expect(endTrip(trips, '2026-03-09', day('2026-03-12'))[0].to).toBe('2026-03-11');
+    expect(endTrip(trips, '2026-03-09', day('2026-03-09'))).toHaveLength(1);
+    expect(endTrip(trips, '2026-05-01', day('2026-03-12'))).toHaveLength(1);
+  });
+  it('works over New Year', () => {
+    const c = away([trip('2026-12-28', '2027-01-03', 'off')]);
+    expect(dayKey(upcoming(c, day('2026-12-28'), 1)[0].date)).toBe('2027-01-05');
+  });
+  it('suggests a gentle restart once after two weeks off', () => {
+    const trips = [trip('2026-03-01', '2026-03-14', 'off')];
+    expect(restartHint(trips, [], day('2026-03-16'))).toBe(true);
+    expect(restartHint(trips, [session('A', '2026-03-16')], day('2026-03-17'))).toBe(false);
+    expect(restartHint([trip('2026-03-09', '2026-03-14', 'off')], [], day('2026-03-16'))).toBe(false);
   });
 });

@@ -1,7 +1,7 @@
 import type { ExerciseId } from './exercises';
 import type { ProgramId } from '../logic/types';
 
-export type UnitId = 'A' | 'B' | 'C' | 'D' | 'K1' | 'K2' | 'K3' | 'K4' | 'K5';
+export type UnitId = 'A' | 'B' | 'C' | 'D' | 'K1' | 'K2' | 'K3' | 'K4' | 'K5' | 'R1' | 'R2' | 'S1' | 'S2';
 
 /** A unit is two pairs of exercises that are done alternately. */
 export interface Unit { id: UnitId; name: string; /** per exercise */ sets: number; /** not on the day before other sport */ legs?: boolean; pairs: [ExerciseId, ExerciseId][] }
@@ -16,10 +16,15 @@ export const UNITS: Record<UnitId, Unit> = {
   K3: { id: 'K3', name: 'Brust und Rücken', sets: 2, pairs: [['pushup', 'row'], ['floorpress', 'rearfly']] },
   K4: { id: 'K4', name: 'Zug und Arme', sets: 2, pairs: [['pullup', 'press'], ['curl', 'triceps']] },
   K5: { id: 'K5', name: 'Ganzer Körper', sets: 2, pairs: [['deadlift', 'row'], ['pushup', 'lateral']] },
+  // On holiday, without any equipment
+  R1: { id: 'R1', name: 'Oberkörper unterwegs', sets: 3, pairs: [['pushup', 'prone'], ['pike', 'taps']] },
+  R2: { id: 'R2', name: 'Beine und Arme unterwegs', sets: 3, legs: true, pairs: [['lunge', 'dips'], ['bridge', 'prone']] },
+  S1: { id: 'S1', name: 'Oberkörper unterwegs', sets: 2, pairs: [['pushup', 'prone'], ['pike', 'taps']] },
+  S2: { id: 'S2', name: 'Beine und Arme unterwegs', sets: 2, legs: true, pairs: [['lunge', 'dips'], ['bridge', 'prone']] },
 };
 
-export interface Program {
-  id: ProgramId;
+export interface Program<Id = ProgramId | 'same' | 'short'> {
+  id: Id;
   name: string;
   /** one round, in order */
   units: UnitId[];
@@ -34,13 +39,21 @@ export interface Program {
   advice: string;
 }
 
-export const PROGRAMS: Record<ProgramId, Program> = {
+export const PROGRAMS: Record<ProgramId, Program<ProgramId>> = {
   aufbau: { id: 'aufbau', name: 'Aufbau', units: ['A', 'B', 'C'], extra: 'D', minutes: 20, warmup: 45, duration: 'gut 20 Minuten', days: '3 Tage', advice: 'Am besten drei, mit einem freien Tag dazwischen.' },
   kurz: { id: 'kurz', name: 'Kurz und oft', units: ['K1', 'K2', 'K3', 'K4', 'K5'], minutes: 15, warmup: 30, duration: 'rund 15 Minuten', days: '4 bis 5 Tage', advice: 'Am besten vier bis fünf.' },
 };
 
+/** What runs during a holiday. It has its own order and never moves the main programme. */
+export const HOLIDAY: Record<'same' | 'short', Program> = {
+  same: { id: 'same', name: 'Ferien', units: ['R1', 'R2'], minutes: 20, warmup: 45, duration: 'rund 20 Minuten', days: 'wie gewohnt', advice: '' },
+  short: { id: 'short', name: 'Ferien, kürzer', units: ['S1', 'S2'], minutes: 15, warmup: 30, duration: 'rund 15 Minuten', days: 'frei wählbar', advice: '' },
+};
+
+export const isHoliday = (unit: UnitId) => Object.values(HOLIDAY).some((p) => p.units.includes(unit));
+
 /** The programme a unit belongs to. Saved sessions only need to know their unit. */
-export const programOf = (unit: UnitId) => Object.values(PROGRAMS).find((p) => p.units.includes(unit) || p.extra === unit)!;
+export const programOf = (unit: UnitId) => [...Object.values(PROGRAMS), ...Object.values(HOLIDAY)].find((p) => p.units.includes(unit) || p.extra === unit)!;
 
 export const WEEKS = 9;
 export const DELOAD_WEEK = 9;

@@ -1,4 +1,5 @@
-import { PROGRAMS, UNITS, type Program, type UnitId } from '../program/program';
+import { HOLIDAY, PROGRAMS, UNITS, type Program, type UnitId } from '../program/program';
+import { tripOn } from './trips';
 import { addDays, dayKey, noon, weekday } from './dates';
 import { coreDone } from './plan';
 import type { Moves, Profile, Session, Trip } from './types';
@@ -18,19 +19,27 @@ export function openUnits(sessions: Session[], program: Program): UnitId[] {
 const pick = (queue: UnitId[], profile: Profile, date: Date) =>
   UNITS[queue[0]].legs && queue.length > 1 && profile.sportDays.includes(weekday(addDays(date, 1))) ? 1 : 0;
 
-export function nextUnit(profile: Profile, sessions: Session[], today: Date): UnitId {
-  const queue = openUnits(sessions, PROGRAMS[profile.program]);
-  return queue[pick(queue, profile, today)];
+export function nextUnit(ctx: Ctx, today: Date): UnitId {
+  const queue = openUnits(ctx.sessions, programOn(today, ctx));
+  return queue[pick(queue, ctx.profile, today)];
 }
 
 export const trainedOn = (sessions: Session[], date: Date) => sessions.some((s) => s.counted && dayKey(s.startedAt) === dayKey(date));
 
 /** The one answer to "is there training on this day?". A move by hand beats the usual weekday. */
-export function isTrainingDay(date: Date, { profile, moves }: Ctx): boolean {
+export function isTrainingDay(date: Date, { profile, moves, trips }: Ctx): boolean {
   const key = dayKey(date);
   if (Object.values(moves).includes(key)) return true;
   if (key in moves) return false;
-  return profile.trainingDays.includes(weekday(date));
+  const trip = tripOn(trips, date);
+  if (trip?.mode === 'off') return false;
+  return (trip?.mode === 'short' ? trip.days : profile.trainingDays).includes(weekday(date));
+}
+
+/** Which programme a day belongs to. Training during a pause is always the short one. */
+export function programOn(date: Date, { profile, trips }: Ctx): Program {
+  const trip = tripOn(trips, date);
+  return trip ? HOLIDAY[trip.mode === 'same' ? 'same' : 'short'] : PROGRAMS[profile.program];
 }
 
 // Nobody is planned further ahead than this, and the search always ends
@@ -39,14 +48,16 @@ const HORIZON = 120;
 export function upcoming(ctx: Ctx, today: Date, count: number): { date: Date; unit: UnitId }[] {
   const { profile, sessions } = ctx;
   const out: { date: Date; unit: UnitId }[] = [];
-  const program = PROGRAMS[profile.program];
-  let queue = openUnits(sessions, program);
+  const queues = new Map<Program, UnitId[]>();
   let date = trainedOn(sessions, today) ? addDays(today, 1) : noon(today);
   for (let i = 0; i < HORIZON && out.length < count; i++) {
     if (isTrainingDay(date, ctx)) {
+      // Holidays and the main programme each keep their own order
+      const program = programOn(date, ctx);
+      const queue = queues.get(program) ?? openUnits(sessions, program);
       const [unit] = queue.splice(pick(queue, profile, date), 1);
       out.push({ date, unit });
-      if (!queue.length) queue = [...program.units];
+      queues.set(program, queue.length ? queue : [...program.units]);
     }
     date = addDays(date, 1);
   }
