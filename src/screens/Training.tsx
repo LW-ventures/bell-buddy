@@ -280,6 +280,7 @@ export default function Training() {
     if (!active.sets.length && left.every((s) => s.exercise === ex.id)) { discard(); navigate('/'); }
     else skip(ex.id);
   };
+  const after = isRound ? undefined : left.find((s) => s.exercise !== ex.id);
   const restTip = tip.id === 'rest' ? TIPS.rest.text : null;
   const props = { active, paused: sheet !== null };
   const card = tip.id && tip.id !== 'rest' ? tip.id : null;
@@ -288,10 +289,17 @@ export default function Training() {
 
   return (
     <>
-      <main data-tip={card ? TIPS[card].target : undefined}>
+      <main className="training" data-tip={card ? TIPS[card].target : undefined}>
         {/* Stays mounted over all exercises, so that the line can travel */}
         <Header total={isRound ? left[0].of : total} done={warming ? 0 : isRound ? left[0].set - 1 : active.sets.length} onClose={() => open('quit')} onInfo={warming ? undefined : () => open('info')} />
         {warming ? <Warmup key={active.warmup} {...props} /> : isRound ? <Round key={active.unit} {...props} restTip={restTip} step={left[0]} now={now} shown={ex.id} onShow={setLook} /> : <Work key={ex.id} {...props} restTip={restTip} planned={planned} step={left[0]} />}
+        {/* Only where there is room beside the figure, see the landscape part of app.css */}
+        {!warming && (
+          <aside className="glass beside">
+            <div className="row"><h2>{isRound ? ex.name : 'So geht es'}</h2>{after && <p>Danach {EXERCISES[after.exercise].short ?? EXERCISES[after.exercise].name}</p>}</div>
+            <ol className="how">{ex.how.map((line) => <li key={line}>{line}</li>)}</ol>
+          </aside>
+        )}
       </main>
       {card && (
         <BuddyCard step={card} text={TIPS[card].text} buddy={buddyOn(profile) && !holdsBell} className="tip-card">

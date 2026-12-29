@@ -82,7 +82,9 @@ export default function FigureStage() {
       if (!w || !h) return;
       const paused = s.kind === 'exercise' && s.paused;
       const key = `${s.kind}${s.kind === 'exercise' ? s.move : ''}`;
-      const panelTop = stage.panel?.offsetTop ?? h;
+      // Beside the figure instead of below it, the panel takes nothing away from her height
+      const beside = !!stage.panel && stage.panel.offsetLeft >= w;
+      const panelTop = beside ? h * 0.93 : stage.panel?.offsetTop ?? h;
       const card = stage.portrait;
       // Idle poses breathe slowly, half the frame rate is plenty and saves battery
       if ((s.kind === 'body' || s.kind === 'cold') && elapsed < 30 && key === lastKey && !buddy.busy && !card) return;
@@ -90,7 +92,7 @@ export default function FigureStage() {
       // Easing follows the real time, also on a throttled or slow phone; only the movement clock is capped
       const dt = Math.min(0.5, elapsed / 1000);
       const fixed = s.kind === 'still' || paused || (s.kind === 'exercise' && s.hold !== undefined);
-      if (key !== lastKey) { since = 0; if (s.kind === 'exercise') clock = 0; }
+      if (key !== lastKey) { measure(); since = 0; if (s.kind === 'exercise') clock = 0; }
       const size = renderer.getSize(new THREE.Vector2());
       const resized = size.x !== w || size.y !== h || renderer.getPixelRatio() !== ratio;
       // A paused or still picture only needs redrawing when something about it changed
