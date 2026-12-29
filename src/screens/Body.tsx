@@ -13,6 +13,8 @@ import { WEEKDAYS, weekday, dayKey } from '../logic/dates';
 import { programWeek, steps } from '../logic/plan';
 import { isTrainingDay, nextUnit, programOn, trainedOn, upcoming } from '../logic/schedule';
 import { restartHint, tripOn } from '../logic/trips';
+import { greeting, type Situation } from '../logic/greeting';
+import { addDays } from '../logic/dates';
 import { remaining } from '../logic/session';
 import { allWarm, shownGroups, weekHeat, weekSets } from '../logic/stats';
 
@@ -55,31 +57,38 @@ export default function Body() {
   const warmest = [...byCold].sort((a, b) => ratio[b] - ratio[a])[0];
   const labels = [...new Set([warmest, byCold[0], byCold[1]])].filter((g) => g && shown.includes(g));
 
-  let title: string, text: string, button = 'Training starten';
+  // Ten days without training, but not on holiday, is worth a word of its own
+  const last = sessions[sessions.length - 1];
+  const away = !!last && dayKey(last.startedAt) < dayKey(addDays(today, -10));
+
+  let situation: Situation, extra: string | undefined, text: string, button = 'Training starten';
   if (active) {
-    title = 'Dein Training läuft noch.';
+    situation = 'active';
     text = `${UNITS[active.unit].name}: ${active.sets.length} von ${active.sets.length + remaining(steps(active.unit, active.week, profile), active.sets, active.skipped).length} Sätzen geschafft.`;
     button = 'Weitermachen';
   } else if (paused) {
-    title = `Pause bis ${until.format(new Date(`${trip!.to}T12:00:00`))}.`;
-    text = nextText;
+    situation = 'paused';
+    text = `Pause bis ${until.format(new Date(`${trip!.to}T12:00:00`))}. ${nextText}`;
     button = 'Trotzdem trainieren';
   } else if (allWarm(done, planned)) {
-    title = 'Alles warm.';
+    situation = 'weekFull';
     text = `Die Woche ist voll. ${nextText}`;
     button = 'Trotzdem trainieren';
   } else if (trainedOn(sessions, today)) {
-    title = 'Für heute reicht es.';
+    situation = 'doneToday';
     text = nextText;
     button = 'Trotzdem trainieren';
   } else if (isTrainingDay(today, ctx)) {
-    title = sessions.length === 0 ? 'Noch ist alles kalt.' : `${COLD_TEXT[coldest]} noch ${ratio[coldest] === 0 ? 'kalt' : 'nicht warm'}.`;
+    situation = trip ? 'holiday' : sessions.length === 0 ? 'first' : away ? 'comeback' : 'training';
+    if (situation === 'training') extra = `${COLD_TEXT[coldest]} noch ${ratio[coldest] === 0 ? 'kalt' : 'nicht warm'}.`;
     text = `Heute: ${UNITS[unit].name}. ${steps(unit, week, profile).length} Sätze in ${program.duration}.`;
   } else {
-    title = 'Heute kühlst du ab.';
+    situation = 'rest';
     text = nextText;
     button = 'Trotzdem trainieren';
   }
+
+  const { hello, line } = greeting(situation, profile.name, today, extra);
 
   const go = (which: UnitId) => {
     unlockSound();
@@ -92,7 +101,7 @@ export default function Body() {
   return (
     <main>
       <header className="top">
-        <p className="hello">{profile.name && <><span>{profile.name}</span>,&nbsp;</>}{trip ? 'Ferien' : `Woche ${week}`}</p>
+        <p className="hello">{trip ? 'Ferien' : `Woche ${week}`}</p>
         <div className="header-actions">
           <button className="glass round" onClick={() => navigate('/settings')} aria-label="Einstellungen"><GearSix aria-hidden="true" /></button>
           <button className="glass round" onClick={() => setTurn(turn + 180)} aria-label={turn % 360 ? 'Von vorn zeigen' : 'Von hinten zeigen'}><ArrowsClockwise aria-hidden="true" /></button>
@@ -104,7 +113,7 @@ export default function Body() {
         ))}
       </ul>
       <section className="glass panel above-tabs" ref={panel}>
-        <h1>{title}</h1>
+        <h1 className="greeting"><small>{hello}</small> {line}</h1>
         <p>{text}</p>
         {!active && restartHint(ctx.trips, sessions, today) && <p>Nimm heute ruhig ein Gewicht leichter.</p>}
         <button className="cta" onClick={() => (free && next ? setAsking(true) : go(unit))}>{button}</button>

@@ -113,6 +113,8 @@ export default function FigureStage() {
         pose = moves.stand(still.matches ? 0 : (clock / 5) % 1);
         meta = { ...BODY, yaw: turn + (s.kind === 'still' || still.matches ? 0 : 14 * Math.sin(clock * 0.4)) };
         if (s.kind === 'done') bottom = Math.max(top + 240, panelTop + 40);
+        // The bell in the hanging hand (two thirds down the figure) stays above the panel, as far as the figure stays big enough
+        if (s.kind === 'body') bottom = Math.min(bottom, Math.max(h * 0.7, top + (panelTop - top) / 0.67));
       }
       const next = s.kind === 'exercise' ? s.move : 'stand';
       if (next !== shape) {

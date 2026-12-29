@@ -101,7 +101,7 @@ Gitterlinien `rgb(255 240 225 / .16)`, durchgezogen. Antippen zeigt Wert und Dat
 
 ## Bildschirme
 
-1. **Körper** (Start): Figur mit Wochenwärme, umdrehbar, drei Beschriftungen (die beiden kältesten Muskeln und der wärmste). Darunter eine Aussage, die heutige Einheit und ein Knopf. Aussage nach Zustand: „Deine Arme sind noch kalt.", „Alles warm.", am ruhigen Tag „Heute kühlst du ab." mit nächstem Termin.
+1. **Körper** (Start): Figur mit Wochenwärme, umdrehbar, drei Beschriftungen (die beiden kältesten Muskeln und der wärmste). Darunter die Begrüßung nach Tageszeit mit Namen, ein Satz zur Lage (Trainingstag, Ruhetag, Pause, Woche voll und so weiter, je zwei bis drei Varianten, wechselt täglich, `src/logic/greeting.ts`), die heutige Einheit und ein Knopf. Die Figur rückt so weit zurück, dass die Kettlebell in ihrer Hand über dem Feld bleibt.
 2. **Plan**: Programm, Woche als Liste, Ferien, darunter die nächsten Einheiten. Antippen zeigt Übungen, Gewichte und Zielbereiche, bei geplanten Tagen auch „Nur dieses Mal verschieben“.
 3. **Training**: durchgehende Wärmelinie, am aktuellen Stand am heißesten, Figur, Name, Satz, Gewicht, Wiederholungen mit Minus und Plus, „Fertig". In der Pause ersetzt der Countdown die Wiederholungen im selben Bedienfeld, die Figur zeigt schon die nächste Übung.
 4. **Abschluss**: Aufwärmen der Muskeln, Dauer, bewegtes Gewicht, Bestwerte, „Wie schwer war es?".

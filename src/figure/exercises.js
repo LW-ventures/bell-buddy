@@ -14,8 +14,9 @@ export const stand = (t = 0) => {
   return {
     chest: { pitch: -1.2 * b }, head: { pitch: 1.2 * b },
     feet: { L: { p: [0.16, 0.085, 0.01], yaw: 14, knee: [0.25, 0, 1] }, R: { p: [-0.16, 0.085, -0.02], yaw: 14, knee: [0.25 * -1, 0, 1] } },
-    hands: { L: { p: [0.345, 0.865 + 0.003 * b, 0.05], elbow: [0.55, 0, -1] }, R: { p: [-0.33, 0.845 + 0.003 * b, 0.045], elbow: [-0.5, 0, -1], palm: [0, 0, 1], along: [0, -1, 0] } },
-    bell: { p: [-0.33, 0.845 + 0.003 * b, 0.045], dir: [0, -1, 0], axis: [0, 0, 1] },
+    hands: { L: { p: [0.345, 0.865 + 0.003 * b, 0.05], elbow: [0.55, 0, -1] }, R: { p: [-0.35, 0.845 + 0.003 * b, 0.045], elbow: [-0.5, 0, -1], palm: [0, 0, 1] } },
+    // The hole of the closed fist sits a little inside and above the point the arm reaches for
+    bell: { p: [-0.322, 0.874 + 0.003 * b, 0.05], dir: [0, -1, 0], axis: [0, 0, 1] },
   };
 };
 
@@ -82,7 +83,7 @@ export const row = (t) => {
   return {
     hips: { p: [0, 0.87, -0.22], pitch: 66 }, chest: { yaw: -5 * u }, neck: { pitch: -16 }, head: { pitch: -10 }, clav: { L: {}, R: { forward: mix(12, -8, u) } },
     feet: { L: { p: [0.14, 0.085, 0.02], yaw: 6, knee: [0.15, 0, 1] }, R: { p: [-0.15, 0.085, -0.22], yaw: 10, knee: [-0.15, 0, 1] } },
-    hands: { L: { p: [0.17, 0.545, 0.44], elbow: [1, 0, -0.5], palm: [0.3, 0, 1], along: [0, -1, 0] }, R: { p: bar, elbow: [-0.25, 0.6, -1], palm: [0, 0, 1], along: [0, -1, 0] } },
+    hands: { L: { p: [0.17, 0.545, 0.44], elbow: [1, 0, -0.5], palm: [0.3, 0, 1], along: [0, -1, 0] }, R: { p: bar, elbow: [-0.25, 0.6, -1], palm: [0, 0, 1] } },
     bell: { p: bar, dir: [0, -1, 0], axis: [0, 0, 1] },
     props: [{ type: 'box', p: [0.18, 0.24, 0.5], size: [0.42, 0.48, 0.4] }],
   };
@@ -126,7 +127,7 @@ export const splitsquat = (t) => {
   return {
     hips: { p: [0, y, z], pitch: pitch / deg }, neck: { pitch: -8 },
     feet: { L: { p: [0.1, 0.085, 0.27], yaw: 4, knee: [0.05, 0, 1] }, R: { p: [-0.1, 0.485, -0.6], yaw: 0, pitch: 138, knee: [0, -1, 0.5] } },
-    hands: { L: { p: [0.3, sh[0] - 0.59, sh[1] + 0.03], elbow: [0.5, 0, -1] }, R: { p, elbow: [-0.4, 0, -1], palm: [0, 0, 1], along: [0, -1, 0] } },
+    hands: { L: { p: [0.3, sh[0] - 0.59, sh[1] + 0.03], elbow: [0.5, 0, -1] }, R: { p, elbow: [-0.4, 0, -1], palm: [0, 0, 1] } },
     bell: { p, dir: [0, -1, 0], axis: [0, 0, 1] },
     props: [{ type: 'box', p: [0, 0.2, -0.76], size: [0.52, 0.4, 0.4] }],
   };
@@ -139,7 +140,7 @@ export const deadlift = (t) => {
   return {
     hips: { p: hips, pitch }, neck: { pitch: -14 * u }, head: { pitch: -10 * u },
     feet: { L: { p: [0.085, 0.085, 0], yaw: 4, knee: [0.05, 0, 1] }, R: { p: [-0.06, hips[1] - 0.02 - Math.cos(a) * 0.84, hips[2] - Math.sin(a) * 0.84], yaw: 0, pitch: a / deg, knee: [0, -Math.sin(a), Math.cos(a)] } },
-    hands: { L: { p: [mix(0.3, 0.42, u), sh[0] - 0.55, sh[1]], elbow: [0.6, 0.3, -1] }, R: { p, elbow: [-0.6, 0, -0.6], palm: [0, 0, 1], along: [0, -1, 0] } },
+    hands: { L: { p: [mix(0.3, 0.42, u), sh[0] - 0.55, sh[1]], elbow: [0.6, 0.3, -1] }, R: { p, elbow: [-0.6, 0, -0.6], palm: [0, 0, 1] } },
     bell: { p, dir: [0, -1, 0], axis: [0, 0, 1] },
   };
 };
@@ -151,7 +152,7 @@ export const pullthrough = (t) => {
   return {
     hips: { p: [0, ankle[0] + Math.sin(phi) * 0.875, ankle[1] + Math.cos(phi) * 0.875], pitch: 90 - phi / deg }, neck: { pitch: -8 }, clav: { L: { forward: 10 }, R: { forward: 12 * (1 - u) } },
     feet: { L: foot(1), R: foot(-1) },
-    hands: { L: { p: [0.2, 0.065, 0.02], elbow: [0.6, 0.2, -0.8], palm: [0.3, 0, 1], along: [0, -1, 0] }, R: { p, elbow: [-0.7, 0.4, -0.5], palm: [0, 0, 1], along: [0, -1, 0] } },
+    hands: { L: { p: [0.2, 0.065, 0.02], elbow: [0.6, 0.2, -0.8], palm: [0.3, 0, 1], along: [0, -1, 0] }, R: { p, elbow: [-0.7, 0.4, -0.5], palm: [0, 0, 1] } },
     bell: { p, dir: [0, -1, 0], axis: [0, 0, 1], size: 0.096 },
   };
 };
