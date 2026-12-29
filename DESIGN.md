@@ -52,9 +52,9 @@ Formen: Bedienfeld 30px, Karte 26px, alles zum Drücken ist rund oder pillenför
 
 ## Figur
 
-Grundlage ist `design/thermal/figure/`. Ab Phase 7 gelten die Figuren aus `design/figures-v2/`: Mann und Frau.
+Zwei Figuren, Mann und Frau, modelliert in `design/figures-v2/`.
 
-- `figure.bin`: modellierte Figur (rund 35.000 Punkte, 1,4 MB) mit Skelett und Muskelgruppen je Punkt. Wird von `tools/build-figure.mjs` erzeugt.
+- `male.bin`, `female.bin` in `src/figure/`: je bis zu 50.000 Punkte mit Skelett und Muskelgruppen je Punkt. Werden von `design/figures-v2/sculpt.mjs` erzeugt.
 - `figure.js`: `Figure` (Pose, Wärme, Kettlebell, Geräte) und `fitCamera` (Bildausschnitt über dem Bedienfeld, für jede Displaygröße).
 - `exercises.js`: alle Übungen als Funktion einer Phase 0 bis 1, `mirror` für die andere Seite, `meta` mit Kamera und Tempo.
 - `heat-material.js`: Shader für Körper und kaltes Eisen.
@@ -75,9 +75,17 @@ Regeln:
 - Während des Trainings steigt die Wärme der beteiligten Muskeln nach jedem Satz ein Stück, 600 ms.
 - Knöpfe reagieren beim Drücken: `scale(.97)`, 140 ms, `cubic-bezier(.23,1,.32,1)`. Der Hauptknopf sinkt stattdessen auf seine glühende Kante, Endgültiges wird gehalten statt doppelt getippt. Vorlage: `design/motion/`.
 - Bögen: 320 ms, `cubic-bezier(.32,.72,0,1)`, mit dem Finger schließbar, raus schneller als rein.
-- Bereichswechsel: 160 ms Überblendung, keine Wischanimation. Zahlen zählen nicht hoch, sie bewegen sich nur, wenn man sie am Zahlenrad (`design/motion/dial.js`) selbst dreht. Warme Striche dort zeigen den Zielbereich.
+- Bereichswechsel: 160 ms Überblendung, keine Wischanimation. Die Markierung der unteren Leiste gleitet mit, die Kamera fährt zur neuen Einstellung.
+- Zahlen zählen nicht hoch, sie bewegen sich nur, wenn man sie selbst dreht.
+- Die Wärmelinie im Training rückt nach jedem Satz vor und flammt an der Spitze kurz auf.
 - Drehen der Figur: gedämpfte Annäherung, jederzeit umkehrbar.
 - `prefers-reduced-motion`: Die Figur steht in der Endposition der Übung und wechselt auf Knopfdruck zwischen Anfang und Ende, Wärme wird sofort gesetzt.
+
+## Zahlen eingeben
+
+- **Zahlenrad** (`src/ui/Dial.tsx`) für Werte mit gleichem Abstand: Wiederholungen, Pausen, Körpergewicht, Liegestütze, Klimmzüge. Nur Striche links und rechts der großen Zahl, keine Nachbarzahlen. Warme Striche zeigen den Zielbereich.
+- **Chips** für Kettlebell-Gewichte: alle auf einmal sichtbar, antippen. Die Stufen sind ungleich, ein Rad passt dafür nicht.
+- Die angezeigte Zahl ist immer die gespeicherte.
 
 ## Diagramme
 
@@ -94,11 +102,13 @@ Gitterlinien `rgb(255 240 225 / .16)`, durchgezogen. Antippen zeigt Wert und Dat
 ## Bildschirme
 
 1. **Körper** (Start): Figur mit Wochenwärme, umdrehbar, drei Beschriftungen (die beiden kältesten Muskeln und der wärmste). Darunter eine Aussage, die heutige Einheit und ein Knopf. Aussage nach Zustand: „Deine Arme sind noch kalt.", „Alles warm.", am ruhigen Tag „Heute kühlst du ab." mit nächstem Termin.
-2. **Plan**: Woche als Liste, darunter die nächsten Einheiten. Antippen zeigt Übungen, Gewichte und Zielbereiche.
+2. **Plan**: Programm, Woche als Liste, Ferien, darunter die nächsten Einheiten. Antippen zeigt Übungen, Gewichte und Zielbereiche, bei geplanten Tagen auch „Nur dieses Mal verschieben“.
 3. **Training**: durchgehende Wärmelinie, am aktuellen Stand am heißesten, Figur, Name, Satz, Gewicht, Wiederholungen mit Minus und Plus, „Fertig". In der Pause ersetzt der Countdown die Wiederholungen im selben Bedienfeld, die Figur zeigt schon die nächste Übung.
 4. **Abschluss**: Aufwärmen der Muskeln, Dauer, bewegtes Gewicht, Bestwerte, „Wie schwer war es?".
 5. **Fortschritt**: Karten in der Reihenfolge der Tabelle oben.
 6. **Einrichtung und Einstellungen**: Schritt für Schritt, jeweils eine Frage pro Bildschirm. Die Figur steht kalt dahinter.
+
+In den Ferien steht oben „Ferien“ statt der Woche, bei Pause „Pause bis …“ mit „Trotzdem trainieren“.
 
 ## Verboten
 
