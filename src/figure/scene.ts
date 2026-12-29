@@ -20,7 +20,7 @@ export const COLD: Heat = { shoulders: 0, chest: 0, back: 0, arms: 0, core: 0, h
 export type FigureKind = 'male' | 'female';
 
 /** preview wins over the profile while the setup is still choosing */
-export const stage: { scene: Scene; panel: HTMLElement | null; preview: FigureKind | null; /** where Bell Buddy stands in a card, see portrait.ts */ portrait: HTMLCanvasElement | null } = { scene: { kind: 'cold' }, panel: null, preview: null, portrait: null };
+export const stage: { scene: Scene; panel: HTMLElement | null; preview: FigureKind | null; /** where Bell Buddy stands in a card, see portrait.ts */ portrait: HTMLCanvasElement | null; /** the card of a tip or of the tour, with or without him */ card: HTMLElement | null } = { scene: { kind: 'cold' }, panel: null, preview: null, portrait: null, card: null };
 
 export function useScene(scene: Scene, panel?: RefObject<HTMLElement | null>) {
   useLayoutEffect(() => {

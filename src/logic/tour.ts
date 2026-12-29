@@ -66,5 +66,6 @@ export function tipFor({ warmup, resting, sets, round, choices }: Situation, ope
   if (warmup !== null) return warmup === 0 ? has('warmup') : null;
   if (resting) return has('rest');
   if (sets === 0) return has('info') ?? has(round ? 'round' : 'reps');
-  return sets === 1 && !round && choices ? has('weight') : null;
+  // Not only the second set: with exercises in pairs that one often has no weight to choose
+  return !round && choices ? has('weight') : null;
 }

@@ -89,7 +89,7 @@ export default function FigureStage() {
       const size = renderer.getSize(new THREE.Vector2());
       const resized = size.x !== w || size.y !== h || renderer.getPixelRatio() !== ratio;
       // A paused or still picture only needs redrawing when something about it changed
-      const signature = JSON.stringify(s) + panelTop + kind;
+      const signature = JSON.stringify(s) + panelTop + kind + !!stage.card?.offsetHeight;
       if (fixed && !resized && !moving && !card && signature === box.dataset.signature) return;
       if (resized) { renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); }
       lastKey = key; box.dataset.signature = signature;
@@ -111,7 +111,10 @@ export default function FigureStage() {
         meta = moves.meta[s.move];
         pose = moves[s.move](s.hold ?? (clock / moves.meta[s.move].seconds) % 1);
         if (!s.bell) pose = { ...pose, bell: undefined };
-        top = 78; bottom = Math.max(top + 200, Math.min(h - 8, panelTop + 16));
+        // A tip card takes the upper part, the movement moves down to stay in view
+        const tip = stage.card;
+        top = tip?.offsetHeight ? tip.offsetTop + tip.offsetHeight : 78;
+        bottom = Math.max(top + (tip ? 160 : 200), Math.min(h - 8, panelTop + 16));
       } else {
         const goalTurn = s.kind === 'body' ? s.turn : 0;
         turn = still.matches ? goalTurn : turn + (goalTurn - turn) * (1 - Math.exp(-7 * dt));

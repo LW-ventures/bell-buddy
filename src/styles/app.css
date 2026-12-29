@@ -304,5 +304,7 @@ h1{overflow-wrap:break-word}
 .glass.tip-card{top:calc(env(safe-area-inset-top,0px) + 4.75rem)}
 .tip-card .actions{justify-content:space-between}
 .app:has(.sheet) .tip-card{display:none}
-[data-tip]{outline:2px solid var(--ember);outline-offset:3px}
+main[data-tip=info] [data-tour=info],main[data-tip=reps] [data-tour=reps],main[data-tip=round] [data-tour=round],main[data-tip=weight] [data-tour=weight]{outline:2px solid var(--ember);outline-offset:3px;border-radius:var(--ring-radius,1rem)}
+main [data-tour=info]{--ring-radius:50%}
+@media (max-height:700px){.tip-card .portrait{width:4rem;height:4rem}.tip-card p{font-size:.9375rem}}
 @media (prefers-reduced-motion:reduce){.tour-ring{transition:none}.tour-ring::after{animation:none}}

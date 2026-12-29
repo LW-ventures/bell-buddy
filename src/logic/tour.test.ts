@@ -46,7 +46,9 @@ describe('tips', () => {
     expect(tipFor(base, ALL_TIPS.filter((t) => t !== 'info'))).toBe('reps');
     expect(tipFor({ ...base, resting: true, sets: 1 }, ALL_TIPS)).toBe('rest');
     expect(tipFor({ ...base, sets: 1 }, ALL_TIPS)).toBe('weight');
-    expect(tipFor({ ...base, sets: 2 }, ALL_TIPS)).toBeNull();
+    // the next set with a choice, when the second one had none
+    expect(tipFor({ ...base, sets: 2 }, ALL_TIPS)).toBe('weight');
+    expect(tipFor({ ...base, sets: 2 }, ['warmup'])).toBeNull();
   });
   it('shows the list for a round instead of dial and weight', () => {
     const round = { ...base, round: true };
