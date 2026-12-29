@@ -4,7 +4,7 @@ Verbindliche Vorlage ist `design/thermal/` (`npm run design`, dann <http://local
 
 ## Idee
 
-Die App ist eine Wärmebildkamera, die auf dich gerichtet ist. Eine einzige Skala von kalt nach heiß bedeutet überall dasselbe: **geschaffte Sätze geteilt durch geplante Sätze**. Sie färbt den Körper, den Kalender, die Balken und den Fortschrittsbalken im Training. Kein anderes Element benutzt diese Farben als Schmuck.
+Die App ist eine Wärmebildkamera, die auf dich gerichtet ist. Eine einzige Skala von kalt nach heiß bedeutet überall dasselbe: **geschaffte Sätze geteilt durch geplante Sätze**. Sie färbt den Körper, den Kalender, die Balken und den Fortschrittsbalken im Training. Kein anderes Element benutzt diese Farben als Schmuck. Eine Ausnahme: In der Linie im Training zeigt die Länge die geschafften Sätze, die Farbe dahinter, wie lange ein Satz her ist.
 
 ## Farben
 
@@ -52,7 +52,7 @@ Formen: Bedienfeld 30px, Karte 26px, alles zum Drücken ist rund oder pillenför
 
 ## Figur
 
-Fertig, bitte unverändert übernehmen: `design/thermal/figure/`.
+Grundlage ist `design/thermal/figure/`. Ab Phase 7 gelten die Figuren aus `design/figures-v2/`: Mann und Frau, mit Gesicht.
 
 - `figure.bin`: modellierte Figur (rund 35.000 Punkte, 1,4 MB) mit Skelett und Muskelgruppen je Punkt. Wird von `tools/build-figure.mjs` erzeugt.
 - `figure.js`: `Figure` (Pose, Wärme, Kettlebell, Geräte) und `fitCamera` (Bildausschnitt über dem Bedienfeld, für jede Displaygröße).
@@ -67,15 +67,15 @@ Regeln:
 - Nicht rendern, wenn die Seite verborgen ist, ein Bogen offen ist oder ein Bildschirm ohne bewegte Figur zu sehen ist.
 - Ohne WebGL funktioniert die App weiter, statt der Figur steht der Übungsname groß im Bild.
 - Die Kettlebell ist kalt. Sie nimmt keine Wärmefarbe an.
-- Die Figur hat absichtlich kein Gesicht.
+- Das Gesicht ist ruhig, mit geschlossenen Augen. Haare, Brauen und Wimpern sind kalt, Lider und Lippen warm, wie auf einer echten Wärmebildkamera. Keine Mimik, keine Augäpfel.
 
 ## Bewegung
 
 - Der eine große Moment ist der Abschluss: Die trainierten Muskeln wärmen sich in 2,2 s auf (ease-out quart). Danach ist Ruhe.
 - Während des Trainings steigt die Wärme der beteiligten Muskeln nach jedem Satz ein Stück, 600 ms.
-- Knöpfe reagieren beim Drücken: `scale(.97)`, 140 ms, `cubic-bezier(.23,1,.32,1)`.
+- Knöpfe reagieren beim Drücken: `scale(.97)`, 140 ms, `cubic-bezier(.23,1,.32,1)`. Der Hauptknopf sinkt stattdessen auf seine glühende Kante, Endgültiges wird gehalten statt doppelt getippt. Vorlage: `design/motion/`.
 - Bögen: 320 ms, `cubic-bezier(.32,.72,0,1)`, mit dem Finger schließbar, raus schneller als rein.
-- Bereichswechsel: 160 ms Überblendung, keine Wischanimation. Zahlen zählen nicht hoch.
+- Bereichswechsel: 160 ms Überblendung, keine Wischanimation. Zahlen zählen nicht hoch, nur die Wiederholungszahl rollt beim Ändern um einen Schritt.
 - Drehen der Figur: gedämpfte Annäherung, jederzeit umkehrbar.
 - `prefers-reduced-motion`: Die Figur steht in der Endposition der Übung und wechselt auf Knopfdruck zwischen Anfang und Ende, Wärme wird sofort gesetzt.
 
@@ -95,7 +95,7 @@ Gitterlinien `rgb(255 240 225 / .16)`, durchgezogen. Antippen zeigt Wert und Dat
 
 1. **Körper** (Start): Figur mit Wochenwärme, umdrehbar, drei Beschriftungen (die beiden kältesten Muskeln und der wärmste). Darunter eine Aussage, die heutige Einheit und ein Knopf. Aussage nach Zustand: „Deine Arme sind noch kalt.", „Alles warm.", am ruhigen Tag „Heute kühlst du ab." mit nächstem Termin.
 2. **Plan**: Woche als Liste, darunter die nächsten Einheiten. Antippen zeigt Übungen, Gewichte und Zielbereiche.
-3. **Training**: Balken aus so vielen Segmenten wie Sätzen, Figur, Name, Satz, Gewicht, Wiederholungen mit Minus und Plus, „Fertig". In der Pause ersetzt der Countdown die Wiederholungen im selben Bedienfeld, die Figur zeigt schon die nächste Übung.
+3. **Training**: durchgehende Wärmelinie, am aktuellen Stand am heißesten, Figur, Name, Satz, Gewicht, Wiederholungen mit Minus und Plus, „Fertig". In der Pause ersetzt der Countdown die Wiederholungen im selben Bedienfeld, die Figur zeigt schon die nächste Übung.
 4. **Abschluss**: Aufwärmen der Muskeln, Dauer, bewegtes Gewicht, Bestwerte, „Wie schwer war es?".
 5. **Fortschritt**: Karten in der Reihenfolge der Tabelle oben.
 6. **Einrichtung und Einstellungen**: Schritt für Schritt, jeweils eine Frage pro Bildschirm. Die Figur steht kalt dahinter.

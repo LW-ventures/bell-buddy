@@ -1,6 +1,6 @@
 # Bauplan
 
-Status: **Phase 1 bis 5 gebaut.** Die Phasen 1 bis 3 wurden im Browser ausprobiert, noch nicht in einem echten Training auf dem Handy. Phase 6 braucht eine ausdrückliche Freigabe.
+Status: **Phase 1 bis 5 gebaut.** Die Phasen 1 bis 3 wurden im Browser ausprobiert, noch nicht in einem echten Training auf dem Handy. Phase 6 braucht eine ausdrückliche Freigabe. Vorher kommen die Phasen 7 bis 11 aus `PLAN-2.md`.
 
 Keine persönlichen Angaben in dieses Repo: Der Code soll später öffentlich liegen. Was die App können soll, steht in `PRODUCT.md`, wie sie aussieht in `DESIGN.md`.
 

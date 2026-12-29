@@ -1,0 +1,71 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Wärmelinie und Knöpfe</title>
+<style>
+:root{--ink:#fff7e0;--ink-2:#e6dcf3;--ember:#ffa326;--white-hot:#fff3c9;--on-hot:#2a0a1c;--ease-out:cubic-bezier(.23,1,.32,1);--ease-in-out:cubic-bezier(.77,0,.175,1);color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100dvh;background:radial-gradient(120% 60% at 50% 38%,#1f0d58,#0b0529 75%) fixed;color:var(--ink);font:400 1rem/1.4 'Funnel Display Variable',system-ui,sans-serif}
+main{overflow-x:clip;width:min(100%,27.5rem);margin:0 auto;padding:1.5rem 1rem 3rem;display:grid;gap:1rem}
+button{font:inherit;color:inherit;border:0;background:none;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;cursor:pointer}
+:focus-visible{outline:2px solid var(--ember);outline-offset:3px}
+h2{font-size:1.25rem;font-weight:520;letter-spacing:-.015em}
+p{color:var(--ink-2);font-size:.95rem}
+section{background:rgb(24 9 58/.7);box-shadow:inset 0 1px 0 rgb(255 246 224/.42),inset 0 0 0 1px rgb(255 240 225/.1);border-radius:1.625rem;padding:1.125rem;display:grid;gap:.75rem}
+
+/* 1. Heat line. --p = sets done / sets planned. Only transforms move. */
+.line{position:relative;height:.625rem;margin:.5rem .5rem;border-radius:99px;background:rgb(255 240 225/.15)}
+.line .done{position:absolute;inset:0;border-radius:99px;overflow:hidden}
+.line .done i{position:absolute;inset:0;transform:translateX(calc((var(--p) - 1) * 100%));transition:transform 700ms var(--ease-in-out);
+  /* hottest at the head, the usual ramp behind it, cold after 70 % of the length */
+  background:linear-gradient(270deg,#fff6cc 0,#ffa326 9%,#f03e3a 24%,#8f1899 44%,#42168a 70%)}
+.line .head{position:absolute;inset:0;transform:translateX(calc(var(--p) * 100%));transition:transform 700ms var(--ease-in-out)}
+.line .head::before{content:'';position:absolute;left:-1.5rem;top:50%;width:3rem;height:3rem;margin-top:-1.5rem;background:radial-gradient(closest-side,rgb(255 190 90/.75),rgb(240 62 58/.28) 45%,transparent)}
+.line .head::after{content:'';position:absolute;left:-.5rem;top:50%;width:1rem;height:1rem;margin-top:-.5rem;border-radius:50%;background:#fffbe9}
+.line .head.flare::before{animation:flare 900ms var(--ease-out)}
+@keyframes flare{0%{transform:scale(1)}45%{transform:scale(1.7)}100%{transform:scale(1)}}
+
+/* 2. Main button: rests on a glowing edge, sinks when pressed, heat spreads from the finger */
+.cta{position:relative;overflow:hidden;width:100%;min-height:3.625rem;border-radius:99px;background:var(--white-hot);color:var(--on-hot);font-size:1.125rem;font-weight:620;
+  box-shadow:0 4px 0 #f0713a;transition:transform 140ms var(--ease-out),box-shadow 140ms var(--ease-out)}
+.cta:active{transform:translateY(4px);box-shadow:0 0 0 #f0713a}
+.cta span{position:relative}
+.spot{position:absolute;left:var(--x);top:var(--y);width:2px;height:2px;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,#ffa326,#ffc56b 60%,rgb(255 197 107/0));animation:spot 520ms var(--ease-out) forwards}
+@keyframes spot{from{transform:scale(20);opacity:1}60%{opacity:.9}to{transform:scale(420);opacity:0}}
+
+/* 3. Number rolls in the direction of the change */
+.reps{display:flex;align-items:center;justify-content:space-between}
+.step{width:4rem;height:4rem;border-radius:50%;background:rgb(255 243 201/.16);box-shadow:inset 0 1px 0 rgb(255 246 224/.35);font-size:1.6rem;transition:transform 140ms var(--ease-out)}
+.step:active{transform:scale(.94)}
+.num{font-size:5.75rem;line-height:.95;font-weight:480;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+
+/* 4. Hold to delete */
+.hold{position:relative;overflow:hidden;min-height:3.375rem;border-radius:99px;background:rgb(255 243 201/.12);box-shadow:inset 0 1px 0 rgb(255 246 224/.25);font-weight:560;touch-action:none}
+.hold i{position:absolute;inset:0;background:linear-gradient(90deg,#8f1899,#f03e3a 60%,#ff8a2b);clip-path:inset(0 100% 0 0);transition:clip-path 200ms var(--ease-out)}
+.hold.on i{clip-path:inset(0);transition:clip-path 1200ms linear}
+.hold span{position:relative}
+
+/* 5. Tabs: the marker slides */
+.tabs{position:relative;display:grid;grid-template-columns:repeat(3,1fr);height:3.5rem}
+.tabs i{position:absolute;inset:0 auto 0 0;width:33.333%;border-radius:99px;background:rgb(255 243 201/.17);box-shadow:inset 0 1px 0 rgb(255 246 224/.3);transform:translateX(calc(var(--at) * 100%));transition:transform 260ms var(--ease-out)}
+.tabs button{position:relative;font-weight:520}
+@media (prefers-reduced-motion:reduce){.line .done i,.line .head,.tabs i{transition:none}.line .head.flare::before,.spot{animation:none;opacity:0}.cta{transition:none}.cta:active{transform:none}}
+</style></head><body><main>
+<section><h2>Wärmelinie im Training</h2>
+  <div class="line" style="--p:0"><div class="done"><i></i></div><div class="head"></div></div>
+  <p><span id="count">0</span> von 12 Sätzen. Tippe auf „Fertig“.</p>
+  <button class="cta" id="next"><span>Fertig</span></button></section>
+<section><h2>Wiederholungen</h2><div class="reps"><button class="step" data-d="-1" aria-label="Weniger">−</button><b class="num">12</b><button class="step" data-d="1" aria-label="Mehr">+</button></div></section>
+<section><h2>Halten statt doppelt tippen</h2><button class="hold"><i></i><span>Zum Verwerfen halten</span></button></section>
+<section><h2>Bereiche</h2><div class="tabs" style="--at:0"><i></i><button>Körper</button><button>Plan</button><button>Fortschritt</button></div></section>
+</main><script type="module">
+import '@fontsource-variable/funnel-display';
+const $ = (s) => document.querySelector(s), line = $('.line'), calm = matchMedia('(prefers-reduced-motion: reduce)');
+let n = Number(new URLSearchParams(location.search).get('n') ?? 0);
+const show = () => { line.style.setProperty('--p', n / 12); $('#count').textContent = n; };
+show();
+$('#next').addEventListener('pointerdown', (e) => { const b = e.currentTarget, r = b.getBoundingClientRect(), s = document.createElement('i'); s.className = 'spot'; s.style.setProperty('--x', `${e.clientX - r.left}px`); s.style.setProperty('--y', `${e.clientY - r.top}px`); b.prepend(s); s.onanimationend = () => s.remove(); });
+$('#next').addEventListener('click', () => { n = n >= 12 ? 0 : n + 1; show(); const h = $('.head'); h.classList.remove('flare'); void h.offsetWidth; h.classList.add('flare'); });
+document.querySelectorAll('.step').forEach((b) => b.addEventListener('click', () => { const d = Number(b.dataset.d), el = $('.num'); el.textContent = Math.max(0, Number(el.textContent) + d); if (!calm.matches) el.animate([{ transform: `translateY(${d * 28}%)`, opacity: 0.2 }, { transform: 'none', opacity: 1 }], { duration: 160, easing: 'cubic-bezier(.23,1,.32,1)' }); }));
+const hold = $('.hold'), label = hold.querySelector('span'); let timer;
+hold.addEventListener('pointerdown', (e) => { hold.setPointerCapture(e.pointerId); hold.classList.add('on'); timer = setTimeout(() => { label.textContent = 'Verworfen'; hold.classList.remove('on'); setTimeout(() => (label.textContent = 'Zum Verwerfen halten'), 1400); }, 1200); });
+for (const type of ['pointerup', 'pointercancel']) hold.addEventListener(type, () => { clearTimeout(timer); hold.classList.remove('on'); });
+document.querySelectorAll('.tabs button').forEach((b, i) => b.addEventListener('click', () => $('.tabs').style.setProperty('--at', i)));
+</script></body></html>

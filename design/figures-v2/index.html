@@ -1,0 +1,25 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><title>Figuren mit Gesicht</title><meta name="robots" content="noindex">
+<style>body{margin:0;background:#0b0529;overflow:hidden}canvas{display:block}</style><script type="module">
+// Contact sheet for both figures. ?view=face (default), ?view=body, ?view=moves, ?view=moves&ex=row,press, ?view=new (start and end of the new movements)
+import * as THREE from 'three';
+import { Figure, fitCamera, loadFigureData } from '../thermal/figure/figure.js';
+import { loadFigureData as loadSecond } from '../thermal/figure/figure.js?second';
+import * as old from '../thermal/figure/exercises.js';
+import * as added from './new-moves.js';
+const ex = { ...old, ...added, meta: { ...old.meta, ...added.meta } };
+const q = new URLSearchParams(location.search), view = q.get('view') ?? 'face';
+const stamp = `?${Date.now()}`;
+const data = [await loadFigureData(new URL('./male.bin', import.meta.url) + stamp), await loadSecond(new URL('./female.bin', import.meta.url) + stamp)];
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setPixelRatio(Math.min(2, devicePixelRatio)); r.setSize(innerWidth, innerHeight); r.setClearColor(0x0b0529); r.autoClear = false; document.body.append(r.domElement);
+const cam = new THREE.PerspectiveCamera(24, 1, .1, 50);
+const both = data.map((d) => { const s = new THREE.Scene(), f = new Figure(d); s.add(f.group); f.setHeat({ shoulders: .95, chest: .6, back: .6, arms: .3, core: .8, legs: .95, neutral: Number(q.get('n') ?? .6) }); return { s, f }; });
+const head = { at: [0, 1.7, 0], size: [.27, .3] };
+const cells = view === 'face' ? [0, 1].flatMap((i) => [0, 35, 90, 180].map((yaw) => [i, 'stand', 0, { ...head, yaw }]))
+  : view === 'body' ? [0, 1].flatMap((i) => [0, 40, 90, 180].map((yaw) => [i, 'stand', 0, { ...ex.meta.stand, yaw }]))
+  : view === 'new' ? [0, .46].flatMap((t, i) => Object.keys(added.meta).map((k) => [i, k, t, ex.meta[k]]))
+  : [0, 1].flatMap((i) => (q.get('ex')?.split(',') ?? Object.keys(ex.meta).filter((k) => k !== 'stand')).map((k) => [i, k, Number(q.get('t') ?? .46), ex.meta[k]]));
+const cols = view === 'moves' ? Math.ceil(cells.length / 4) : view === 'new' ? 9 : 4, rows = Math.ceil(cells.length / cols), w = innerWidth / cols, h = innerHeight / rows;
+r.clear(); r.setScissorTest(true);
+cells.forEach(([i, k, t, meta], n) => { const x = (n % cols) * w, y = innerHeight - (Math.floor(n / cols) + 1) * h, { s, f } = both[i];
+  r.setViewport(x, y, w, h); r.setScissor(x, y, w, h); f.pose({ ...ex[k](t), ...(view === 'moves' || view === 'new' ? {} : { bell: undefined }) }); fitCamera(cam, meta, w, h, 6, h - 6); r.render(s, cam); });
+</script></html>
