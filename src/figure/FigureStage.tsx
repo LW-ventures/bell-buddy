@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Figure, fitCamera, loadFigureData, type Meta, type Pose } from './figure.js';
 import * as moves from './exercises.js';
+import { blend, canBlend } from './blend';
 import maleUrl from './male.bin?url';
 import femaleUrl from './female.bin?url';
 import { useStore } from '../store/useStore';
@@ -57,6 +58,9 @@ export default function FigureStage() {
     let ratio = Math.min(2, devicePixelRatio), sum = 0, frames = 0;
     let prev = performance.now(), clock = 0, since = 0, turn = 0, lastKey = '';
     const heat: Heat = { ...COLD };
+    // Camera and posture travel to a new screen instead of jumping there
+    let view: Meta & { top: number; bottom: number } | null = null, moving = false;
+    let shape = '', drawn: Pose | null = null, from: Pose | null = null, mixed = 1;
 
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
@@ -81,7 +85,7 @@ export default function FigureStage() {
       const resized = size.x !== w || size.y !== h || renderer.getPixelRatio() !== ratio;
       // A paused or still picture only needs redrawing when something about it changed
       const signature = JSON.stringify(s) + panelTop + kind;
-      if (fixed && !resized && signature === box.dataset.signature) return;
+      if (fixed && !resized && !moving && signature === box.dataset.signature) return;
       if (resized) { renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); }
       lastKey = key; box.dataset.signature = signature;
       if (!paused && !still.matches) clock += Math.min(0.05, dt);
@@ -110,10 +114,30 @@ export default function FigureStage() {
         meta = { ...BODY, yaw: turn + (s.kind === 'still' || still.matches ? 0 : 14 * Math.sin(clock * 0.4)) };
         if (s.kind === 'done') bottom = Math.max(top + 240, panelTop + 40);
       }
+      const next = s.kind === 'exercise' ? s.move : 'stand';
+      if (next !== shape) {
+        from = drawn && !still.matches && canBlend(drawn, pose) ? drawn : null;
+        mixed = from ? 0 : 1; shape = next;
+      }
+      if (mixed < 1) {
+        mixed = Math.min(1, mixed + Math.min(0.05, dt) / 0.42);
+        pose = blend(from, pose, mixed * mixed * (3 - 2 * mixed)) as Pose;
+      }
+      drawn = pose;
+
+      const to = { at: meta.at, size: meta.size, yaw: meta.yaw, top, bottom };
+      const k = still.matches || !view ? 1 : 1 - Math.exp(-9 * Math.min(0.05, dt));
+      const old: typeof to = view ? { at: view.at, size: view.size, yaw: view.yaw, top: view.top, bottom: view.bottom } : to;
+      const near = (a: number, b: number) => a + (b - a) * k;
+      // The shortest way round
+      const spin = ((to.yaw - old.yaw + 540) % 360) - 180;
+      view = { at: old.at.map((v, i) => near(v, to.at[i])), size: old.size.map((v, i) => near(v, to.size[i])), yaw: old.yaw + spin * k, top: near(old.top, to.top), bottom: near(old.bottom, to.bottom) };
+      moving = mixed < 1 || Math.abs(spin * (1 - k)) > 0.2 || Math.abs((to.top - view.top) + (to.bottom - view.bottom)) > 0.5 || to.at.some((v, i) => Math.abs(v - view!.at[i]) > 0.005) || to.size.some((v, i) => Math.abs(v - view!.size[i]) > 0.005);
+
       figure.pose(pose);
       figure.setHeat(heat);
       figure.material.uniforms.uTime.value = clock;
-      fitCamera(camera, meta, w, h, top, bottom);
+      fitCamera(camera, view, w, h, view.top, view.bottom);
       renderer.render(scene, camera);
 
       // The figure's warmth in the room: a small copy, blurred by CSS

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Minus, Plus } from '@phosphor-icons/react';
+import Dial from '../ui/Dial';
 import { stage, useScene } from '../figure/scene';
 import { useKeyboardInset } from '../ui/device';
 import { useStore } from '../store/useStore';
@@ -15,14 +15,10 @@ const EMPTY: Profile = { name: '', figure: 'male', program: 'aufbau', level: 'ne
 
 const toggle = <T extends number>(list: T[], value: T) => (list.includes(value) ? list.filter((v) => v !== value) : [...list, value].sort((a, b) => a - b));
 
-function Stepper({ value, onChange, label }: { value: number; onChange: (v: number) => void; label: string }) {
-  return (
-    <div className="field">
-      <button className="step" onClick={() => onChange(Math.max(0, value - 1))} aria-label={`${label} weniger`}><Minus weight="bold" aria-hidden="true" /></button>
-      <b aria-live="polite">{value}</b>
-      <button className="step" onClick={() => onChange(Math.min(99, value + 1))} aria-label={`${label} mehr`}><Plus weight="bold" aria-hidden="true" /></button>
-    </div>
-  );
+const COUNTS = Array.from({ length: 100 }, (_, i) => i);
+
+function Count({ value, onChange, label }: { value: number; onChange: (v: number) => void; label: string }) {
+  return <div className="field"><Dial label={label} values={COUNTS} value={value} onChange={onChange} /></div>;
 }
 
 function Chips<T extends number>({ options, chosen, onChange, label }: { options: { value: T; text: string; name?: string }[]; chosen: T[]; onChange: (v: T[]) => void; label: string }) {
@@ -60,10 +56,10 @@ export default function Setup() {
         <button aria-pressed={p.level === 'new'} onClick={() => set({ level: 'new' })}>Neu dabei<small>Leichtere Gewichte zum Start</small></button>
         <button aria-pressed={p.level === 'experienced'} onClick={() => set({ level: 'experienced' })}>Mit Erfahrung<small>Du kennst Kettlebell-Übungen schon</small></button>
       </div>) },
-    { title: 'Wie viele Liegestütze schaffst du am Stück?', ok: true, body: <Stepper value={p.pushups} onChange={(pushups) => set({ pushups })} label="Liegestütze" /> },
+    { title: 'Wie viele Liegestütze schaffst du am Stück?', ok: true, body: <Count value={p.pushups} onChange={(pushups) => set({ pushups })} label="Liegestütze" /> },
     { title: 'Und Klimmzüge?', ok: true, body: (
       <>
-        {p.hasBar && <Stepper value={p.pullups} onChange={(pullups) => set({ pullups })} label="Klimmzüge" />}
+        {p.hasBar && <Count value={p.pullups} onChange={(pullups) => set({ pullups })} label="Klimmzüge" />}
         <div className="chips"><button aria-pressed={!p.hasBar} onClick={() => set({ hasBar: !p.hasBar })}>Ich habe keine Stange</button></div>
       </>) },
     { title: 'Welche Kettlebells hast du?', text: 'Alle Gewichte, die bei dir stehen.', ok: p.kettlebells.length > 0,

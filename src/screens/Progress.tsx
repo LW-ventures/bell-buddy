@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CaretRight } from '@phosphor-icons/react';
 import Screen from '../ui/Screen';
 import Sheet from '../ui/Sheet';
+import Dial from '../ui/Dial';
+import HoldButton from '../ui/HoldButton';
 import ChartCard from '../ui/charts/ChartCard';
 import Calendar from '../ui/charts/Calendar';
 import Line, { type LinePoint } from '../ui/charts/Line';
@@ -15,6 +17,7 @@ import { dayKey } from '../logic/dates';
 import { best, calendar, GROUPS, movedKg, series, trainingMinutes, weeklyVolume, weekHeat, weekSets, weekStreak } from '../logic/stats';
 import type { Session } from '../logic/types';
 
+const oneDigit = (v: number) => v.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const reps = (n: number, weight: number | null) => (weight === null ? `${n} Wiederholungen` : `${n} Wiederholungen mit ${kg(weight)}`);
 
 function Strength({ sessions }: { sessions: Session[] }) {
@@ -50,8 +53,15 @@ function Strength({ sessions }: { sessions: Session[] }) {
 function BodyWeightCard() {
   const entries = useStore((s) => s.bodyweight), log = useStore((s) => s.logWeight), remove = useStore((s) => s.removeWeight);
   const [text, setText] = useState('');
+  const [typing, setTyping] = useState(false);
   const value = Number(text.replace(',', '.'));
   const valid = value >= 20 && value <= 300;
+  // From the second entry on the dial starts at the last value, 5 kg up and down
+  const last = entries.length ? entries[entries.length - 1].kg : null;
+  const around = last === null ? [] : Array.from({ length: 101 }, (_, i) => Math.round((last - 5 + i / 10) * 10) / 10);
+  const picked = useRef(last ?? 0);
+  useEffect(() => { picked.current = last ?? 0; }, [last]);
+  const dialing = last !== null && !typing;
   const points: LinePoint[] = entries.map((e) => ({ date: `${e.date}T12:00:00`, value: e.kg, detail: kg(e.kg) }));
   return (
     <ChartCard title="Körpergewicht" table={entries.length > 0 && (
@@ -62,10 +72,18 @@ function BodyWeightCard() {
     )}>
       {points.length >= 2 ? <Line points={points} label={`Körpergewicht von ${num(points[0].value)} auf ${num(points[points.length - 1].value)} Kilogramm`} />
         : <p>{points.length ? `Eingetragen: ${kg(points[0].value)}. Ab dem zweiten Wert entsteht eine Kurve.` : 'Freiwillig. Einmal pro Woche reicht, immer zur gleichen Tageszeit.'}</p>}
-      <form className="weigh" onSubmit={(e) => { e.preventDefault(); if (valid) { log(dayKey(new Date()), value); setText(''); } }}>
-        <input inputMode="decimal" enterKeyHint="done" placeholder="kg" aria-label="Heutiges Körpergewicht in Kilogramm" value={text} onChange={(e) => setText(e.target.value)} />
-        <button className="soft" disabled={!valid}>Eintragen</button>
-      </form>
+      {dialing ? (
+        <div className="weigh-dial">
+          <Dial key={last} size="wide" label="Heutiges Körpergewicht" values={around} value={last} text={oneDigit} say={(v) => `${oneDigit(v)} Kilogramm`} onChange={(v) => { picked.current = v; }} />
+          <button className="soft wide" onClick={() => log(dayKey(new Date()), picked.current)}>Eintragen</button>
+          <button className="plain" onClick={() => setTyping(true)}>Zahl eingeben</button>
+        </div>
+      ) : (
+        <form className="weigh" onSubmit={(e) => { e.preventDefault(); if (valid) { log(dayKey(new Date()), value); setText(''); setTyping(false); } }}>
+          <input inputMode="decimal" enterKeyHint="done" placeholder="kg" aria-label="Heutiges Körpergewicht in Kilogramm" value={text} onChange={(e) => setText(e.target.value)} />
+          <button className="soft" disabled={!valid}>Eintragen</button>
+        </form>
+      )}
     </ChartCard>
   );
 }
@@ -73,7 +91,6 @@ function BodyWeightCard() {
 export default function Progress() {
   const profile = useStore((s) => s.profile)!, sessions = useStore((s) => s.sessions), deleteSession = useStore((s) => s.deleteSession);
   const [open, setOpen] = useState<Session | null>(null);
-  const [sure, setSure] = useState(false);
   const [all, setAll] = useState(false);
 
   const today = new Date();
@@ -141,7 +158,7 @@ export default function Progress() {
           <ul className="rows">
             {history.slice(0, all ? undefined : 5).map((s) => (
               <li key={s.id}>
-                <button onClick={() => { setSure(false); setOpen(s); }}>
+                <button onClick={() => setOpen(s)}>
                   <span>{UNITS[s.unit].name}<small>{dayLabel(s.startedAt)}, {s.sets.length} Sätze, {trainingMinutes(s.startedAt, s.sets)} min</small></span>
                   <CaretRight aria-hidden="true" />
                 </button>
@@ -162,7 +179,7 @@ export default function Progress() {
             })}
           </ul>
           <p className="note">Beim Löschen bleiben die vorgeschlagenen Gewichte, wie sie sind.</p>
-          <button className="plain" onClick={() => (sure ? (deleteSession(open.id), setOpen(null)) : setSure(true))}>{sure ? 'Wirklich löschen? Noch einmal tippen' : 'Einheit löschen'}</button>
+          <HoldButton label="Einheit löschen" onConfirm={() => { deleteSession(open.id); setOpen(null); }} />
         </Sheet>
       )}
     </Screen>

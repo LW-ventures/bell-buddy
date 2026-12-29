@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, CalendarPlus, CaretRight, DownloadSimple, Minus, Plus } from '@phosphor-icons/react';
+import { ArrowLeft, CalendarPlus, CaretRight, DownloadSimple } from '@phosphor-icons/react';
+import Dial from '../ui/Dial';
+import HoldButton from '../ui/HoldButton';
+import SaveButton from '../ui/SaveButton';
 import Screen from '../ui/Screen';
 import CalendarSheet from '../ui/CalendarSheet';
 import ImportBackup from '../ui/ImportBackup';
@@ -11,13 +14,14 @@ import { writeBackup } from '../logic/backup';
 import { dayKey } from '../logic/dates';
 import { useStore } from '../store/useStore';
 
+const PAUSES = Array.from({ length: 35 }, (_, i) => 10 + i * 5);
+
 function Pause({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
   return (
-    <div className="setting">
+    <div className="pause">
       <span>{label}</span>
-      <button className="step small" onClick={() => onChange(Math.max(10, value - 5))} aria-label={`${label}: kürzer`}><Minus weight="bold" aria-hidden="true" /></button>
-      <b aria-live="polite">{value} s</b>
-      <button className="step small" onClick={() => onChange(Math.min(180, value + 5))} aria-label={`${label}: länger`}><Plus weight="bold" aria-hidden="true" /></button>
+      <Dial size="small" label={label} values={PAUSES} value={value} say={(v) => `${v} Sekunden`} onChange={onChange} />
+      <small aria-hidden="true">Sekunden</small>
     </div>
   );
 }
@@ -26,11 +30,10 @@ export default function Settings() {
   const profile = useStore((s) => s.profile)!, save = useStore((s) => s.saveProfile), reset = useStore((s) => s.reset);
   const navigate = useNavigate(), install = useInstall();
   const [calendar, setCalendar] = useState(false);
-  const [sure, setSure] = useState(false);
 
   const backup = () => {
     const { profile, exercises, sessions, bodyweight, moves, trips } = useStore.getState(), now = new Date();
-    void saveFile(`kettlebell-sicherung-${dayKey(now)}.json`, 'application/json', writeBackup({ profile: profile!, exercises, sessions, bodyweight, moves, trips }, now), true);
+    return saveFile(`kettlebell-sicherung-${dayKey(now)}.json`, 'application/json', writeBackup({ profile: profile!, exercises, sessions, bodyweight, moves, trips }, now), true);
   };
 
   return (
@@ -62,11 +65,9 @@ export default function Settings() {
       <section className="glass card">
         <h2>Deine Daten</h2>
         <p>Alles bleibt auf diesem Gerät. Die App sendet nichts und hat kein Konto. Leg ab und zu eine Sicherung an.</p>
-        <button className="soft wide" onClick={backup}><DownloadSimple aria-hidden="true" />Sicherung speichern</button>
+        <SaveButton className="soft wide" save={backup}><DownloadSimple aria-hidden="true" />Sicherung speichern</SaveButton>
         <ImportBackup className="soft wide" label="Sicherung einspielen" />
-        <button className="plain" onClick={() => (sure ? reset() : setSure(true))} onBlur={() => setSure(false)}>
-          {sure ? 'Wirklich alles löschen? Noch einmal tippen' : 'Alle Daten löschen'}
-        </button>
+        <HoldButton label="Alle Daten löschen" onConfirm={reset} />
       </section>
 
       {calendar && <CalendarSheet onClose={() => setCalendar(false)} />}

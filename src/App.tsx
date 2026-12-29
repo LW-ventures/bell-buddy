@@ -1,4 +1,5 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
+import { listenForRipples } from './ui/ripple';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import Body from './screens/Body';
 import Plan from './screens/Plan';
@@ -30,6 +31,7 @@ function Screens() {
 }
 
 export default function App() {
+  useEffect(listenForRipples, []);
   return (
     <HashRouter>
       <div className="app">
