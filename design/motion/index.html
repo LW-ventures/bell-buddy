@@ -30,22 +30,21 @@ section{background:rgb(24 9 58/.7);box-shadow:inset 0 1px 0 rgb(255 246 224/.42)
 .spot{position:absolute;left:var(--x);top:var(--y);width:2px;height:2px;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,#ffa326,#ffc56b 60%,rgb(255 197 107/0));animation:spot 520ms var(--ease-out) forwards}
 @keyframes spot{from{transform:scale(20);opacity:1}60%{opacity:.9}to{transform:scale(420);opacity:0}}
 
-/* 3. Number dial, see dial.js. --size = large number, --pitch = way per value, --room = how far neighbours step aside, --least = scale of the neighbours */
-.dial{--size:5.75rem;--pitch:2.5rem;--room:1.9rem;--least:.27;position:relative;height:calc(var(--size) + 1.5rem)}
-.dial .track{position:absolute;inset:0;display:flex;padding-inline:calc(50% - var(--pitch) / 2);overflow:auto hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;cursor:grab;border-radius:1rem;user-select:none;-webkit-user-select:none;
-  mask-image:linear-gradient(90deg,transparent 3rem,#000 5rem calc(100% - 5rem),transparent calc(100% - 3rem))}
+/* 3. Number dial, see dial.js. --size = number, --pitch = way per value, --room = space kept free for the number */
+.dial{--size:5.75rem;--pitch:1.25rem;--room:2.75rem;position:relative;height:var(--size)}
+.dial .now{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:var(--size);line-height:1;font-weight:480;letter-spacing:-.04em;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none}
+.dial .track{position:absolute;inset:0;display:flex;align-items:center;padding-inline:calc(50% - var(--pitch) / 2);overflow:auto hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;cursor:grab;border-radius:1rem;user-select:none;-webkit-user-select:none;
+  mask-image:linear-gradient(90deg,transparent 3.25rem,#000 5.5rem calc(100% - 5.5rem),transparent calc(100% - 3.25rem))}
 .dial .track::-webkit-scrollbar{display:none}
-.dial .v{position:relative;flex:none;width:var(--pitch);scroll-snap-align:center}
-.dial .v b{position:absolute;left:50%;top:calc(var(--size) / 2);visibility:hidden;transform:translate(-50%,-50%);font-size:var(--size);line-height:1;font-weight:480;letter-spacing:-.04em;font-variant-numeric:tabular-nums;white-space:nowrap;will-change:transform}
-.dial .v i{position:absolute;left:50%;bottom:.125rem;width:2px;height:.625rem;margin-left:-1px;border-radius:2px;background:rgb(255 240 225/.32)}
-.dial .v.warm i{background:#ff8a2b;width:3px}
-.dial .needle{position:absolute;left:50%;bottom:0;width:4px;height:1.125rem;margin-left:-2px;border-radius:4px;background:#fffbe9;box-shadow:0 0 14px 3px rgb(255 163 38/.75);pointer-events:none}
-.dial .step{position:absolute;top:calc(var(--size) / 2 - 1.5rem);left:0}
+.dial .v{flex:none;width:var(--pitch);height:100%;display:grid;place-items:center;scroll-snap-align:center}
+.dial .v i{width:3px;height:1.5rem;border-radius:3px;background:rgb(255 240 225/.34)}
+.dial .v.warm i{background:#ff8a2b}
+.dial .step{position:absolute;top:calc(50% - 1.5rem);left:0}
 .dial .step:last-child{left:auto;right:0}
-.dial.small{--size:2.5rem;--pitch:2rem;--room:1rem;--least:.42;height:4.25rem}
-.dial.small .step{top:0}
-.dial.few{--pitch:3.25rem;--room:1.25rem}
-.dial.wide{--size:3.5rem;--pitch:2.5rem;--room:2.5rem;--least:.36}
+.dial.few{--pitch:1.75rem;--room:2.5rem}
+.dial.small{--size:2.75rem;--pitch:1rem;--room:1.6rem;height:3rem}
+.dial.small .v i{height:1rem;width:2px}
+.dial.wide{--size:3.75rem;--pitch:1rem;--room:3.6rem}
 .step{width:3rem;height:3rem;border-radius:50%;background:rgb(255 243 201/.16);box-shadow:inset 0 1px 0 rgb(255 246 224/.35);font-size:1.4rem;transition:transform 140ms var(--ease-out),opacity 140ms}
 .step:active{transform:scale(.94)}
 .step:disabled{opacity:.35}

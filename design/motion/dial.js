@@ -1,5 +1,5 @@
 /**
- * Number dial: swipe through the values, the one in the middle is chosen and large.
+ * Number dial: swipe sideways, the value in the middle stands alone and large, strokes run past on both sides.
  * Touch uses the browser's own scrolling with scroll snap, so momentum feels like the rest of the phone.
  * dial(host, { values, value, text, label, warm, onChange }) returns { set(value) }.
  */
@@ -8,26 +8,26 @@ const ease = (x) => x * x * (3 - 2 * x);
 export function dial(host, { values, value, text = String, say = text, label, warm = () => false, onChange }) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   host.classList.add('dial');
-  host.innerHTML = `<div class="track" role="slider" tabindex="0" aria-label="${label}" aria-valuemin="0" aria-valuemax="${values.length - 1}">${values.map((v) => `<span class="v${warm(v) ? ' warm' : ''}"><b>${text(v)}</b><i></i></span>`).join('')}</div><i class="needle"></i>
+  host.innerHTML = `<b class="now" aria-hidden="true"></b><div class="track" role="slider" tabindex="0" aria-label="${label}" aria-valuemin="0" aria-valuemax="${values.length - 1}">${values.map((v) => `<span class="v${warm(v) ? ' warm' : ''}"><i></i></span>`).join('')}</div>
     <button class="step" aria-label="${label}: weniger">−</button><button class="step" aria-label="${label}: mehr">+</button>`;
-  const track = host.querySelector('.track'), items = [...track.children], [less, more] = host.querySelectorAll('.step');
-  let at = values.indexOf(value), goal = null, shown = [], frame = 0;
+  const now = host.querySelector('.now'), track = host.querySelector('.track'), items = [...track.children], [less, more] = host.querySelectorAll('.step');
+  let at = values.indexOf(value), goal = null, frame = 0;
   const pitch = () => items[0].getBoundingClientRect().width;
 
-  // Size and position follow the finger directly. Only the few numbers near the middle are touched.
+  // Strokes make room for the number, the chosen one disappears behind it. All of it follows the finger directly.
   const draw = () => {
-    const x = track.scrollLeft / pitch(), mid = Math.round(x), next = [];
-    for (let i = Math.max(0, mid - 5); i <= Math.min(items.length - 1, mid + 5); i++) {
-      const d = i - x, near = ease(Math.max(0, 1 - Math.abs(d))), b = items[i].firstChild;
-      // Neighbours make room for the large number
-      b.style.transform = `translate(calc(-50% + ${(Math.sign(d) * ease(Math.min(1, Math.abs(d)))).toFixed(3)} * var(--room)), -50%) scale(calc(var(--least) + (1 - var(--least)) * ${near.toFixed(3)}))`;
-      b.style.opacity = Math.max(0, 0.72 + 0.28 * near - 0.16 * Math.max(0, Math.abs(d) - 1)).toFixed(3);
-      b.style.visibility = 'visible';
-      next.push(b);
+    const x = track.scrollLeft / pitch(), mid = Math.max(0, Math.min(items.length - 1, Math.round(x)));
+    const span = Math.ceil(track.clientWidth / pitch() / 2) + 1;
+    for (let i = Math.max(0, mid - span); i <= Math.min(items.length - 1, mid + span); i++) {
+      const d = i - x, out = ease(Math.min(1, Math.abs(d))), line = items[i].firstChild;
+      line.style.transform = `translateX(calc(${(Math.sign(d) * out).toFixed(3)} * var(--room)))`;
+      line.style.opacity = out.toFixed(3);
     }
-    for (const b of shown) if (!next.includes(b)) b.style.visibility = 'hidden';
-    shown = next;
-    return Math.max(0, Math.min(items.length - 1, mid));
+    const shown = text(values[mid]);
+    if (now.textContent !== shown) now.textContent = shown;
+    // The number leans along with the finger and springs over with the next value
+    now.style.transform = calm.matches ? '' : `translate(calc(-50% + ${(Math.max(-0.5, Math.min(0.5, mid - x))).toFixed(3)} * .75rem), -50%)`;
+    return mid;
   };
   const choose = (i) => {
     if (i === at) return;
@@ -63,7 +63,7 @@ export function dial(host, { values, value, text = String, say = text, label, wa
   });
   less.addEventListener('click', () => go(at - 1)); more.addEventListener('click', () => go(at + 1));
 
-  // A mouse cannot swipe: drag, and let go with momentum. A plain click picks the number under it.
+  // A mouse cannot swipe: drag, and let go with momentum. A tap beside the number moves by the strokes up to there.
   let from = null, trail = [], dragged = false;
   track.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' || e.button) return; if (goal !== null) stop(); from = { x: e.clientX, left: track.scrollLeft, moved: false }; trail = [[e.timeStamp, e.clientX]]; track.setPointerCapture(e.pointerId); });
   track.addEventListener('pointermove', (e) => {
@@ -81,8 +81,8 @@ export function dial(host, { values, value, text = String, say = text, label, wa
   track.addEventListener('pointerup', drop); track.addEventListener('pointercancel', drop);
   track.addEventListener('click', (e) => {
     if (dragged) return;
-    const off = (b) => { const r = b.getBoundingClientRect(); return Math.abs(e.clientX - r.left - r.width / 2); };
-    go(items.indexOf([...shown].sort((a, b) => off(a) - off(b))[0].parentNode));
+    const box = track.getBoundingClientRect(), side = e.clientX - box.left - box.width / 2, free = Math.abs(side) - now.offsetWidth / 2;
+    if (free > 0) go(at + Math.sign(side) * Math.max(1, Math.round(free / pitch())));
   });
 
   new ResizeObserver(() => { track.scrollLeft = at * pitch(); draw(); }).observe(track);

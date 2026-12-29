@@ -40,11 +40,14 @@ const boneIndex = Object.fromEntries(bones.map((b, i) => [b.name, i]));
 const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
 const GROUPS = ['shoulders', 'chest', 'back', 'arms', 'core', 'legs', 'neutral'];
 const parts = [];
+/** Long tights of the female figure: 0..1, a thin layer over the legs from above the ankle to a high waist */
+const step01 = (x, w) => { const t = Math.min(1, Math.max(0, x / w + 0.5)); return t * t * (3 - 2 * t); };
+const tights = (q) => (FEMALE && q[0] < 0.3 ? step01(q[1] - 0.135, 0.007) * step01(1.062 + q[2] * 0.12 - q[1], 0.007) : 0);
 function field(p) {
   const q = [Math.abs(p[0]), p[1], p[2]];
   let d = 1e3;
   for (const s of parts) { const e = s.sdf(q); d = s.op > 0 ? smin(d, e, s.k * 2) : -smin(-d, e, s.k * 2); }
-  return Math.max(d, 0.001 - p[1]);
+  return Math.max(d - 0.0028 * tights(q), 0.001 - p[1]);
 }
 /** Ellipsoid with its own axes, default world axes */
 const ell = (c, r, ax) => { const A = ax && [norm(ax[0]), norm(ax[1]), norm(ax[2])]; return (p) => {
@@ -77,10 +80,13 @@ P('hips', { core: 1 }, ell([0.028, 1.045, 0.07], [0.034, 0.062, 0.022], tilt(8))
 P('hips', { legs: 1 }, ell([0.07, 0.945, -0.066], [0.08, 0.085, 0.062], tilt(-10)), 0.018);
 // Shorts: fabric reads a little cooler than the skin below it
 const hem = (f, y) => (p) => { const a = f(p), b = y - p[1], k = 0.014, h = Math.max(k - Math.abs(a - b), 0) / k; return Math.max(a, b) + h * h * k * 0.25; };
-P('hips', { legs: 0.6, neutral: 0.1 }, ell([0, 0.95, -0.004], [mf(0.158, 0.163), 0.088, 0.108]), 0.03, 1, 4);
-P('hips', { legs: 0.6, neutral: 0.1 }, ell([0, 0.9, 0.0], [0.07, 0.06, 0.09]), 0.03, 1, 4);
-P('hips', { legs: 0.6, neutral: 0.1 }, ell([0.066, 0.94, -0.06], [0.088, 0.085, 0.074]), 0.03, 1, 4);
-P('thigh', { legs: 0.6, neutral: 0.1 }, hem(cone([0.093, 0.92, 0.002], [0.107, 0.7, 0.002], mf(0.093, 0.092), mf(0.091, 0.082)), mf(0.752, 0.8)), 0.012, 1, 4);
+if (FEMALE) P('hips', { legs: 1 }, ell([0, 0.9, 0], [0.05, 0.05, 0.07]), 0.03); // closes the tights between the thighs
+else {
+  P('hips', { legs: 0.6, neutral: 0.1 }, ell([0, 0.95, -0.004], [mf(0.158, 0.163), 0.088, 0.108]), 0.03, 1, 4);
+  P('hips', { legs: 0.6, neutral: 0.1 }, ell([0, 0.9, 0.0], [0.07, 0.06, 0.09]), 0.03, 1, 4);
+  P('hips', { legs: 0.6, neutral: 0.1 }, ell([0.066, 0.94, -0.06], [0.088, 0.085, 0.074]), 0.03, 1, 4);
+  P('thigh', { legs: 0.6, neutral: 0.1 }, hem(cone([0.093, 0.92, 0.002], [0.107, 0.7, 0.002], mf(0.093, 0.092), mf(0.091, 0.082)), mf(0.752, 0.8)), 0.012, 1, 4);
+}
 P('chest', { back: 1 }, cone([0, 1.47, -0.078], [0, 1.26, -0.084], 0.018, 0.014), 0.014);
 P('spine', { back: 0.8, core: 0.2 }, cone([0, 1.26, -0.084], [0, 1.0, -0.066], 0.014, 0.018), 0.014);
 if (FEMALE) { // sports top, reads a little cooler like the shorts
@@ -194,7 +200,8 @@ for (let t = 0; t < tris.length; t += 3) {
 }
 // Finer triangles where the face needs them: split marked edges, then pull the new points onto the surface
 for (let pass = 0; pass < 2; pass++) {
-  const wanted = (p) => p[1] > 1.585 && (pass === 0 ? p[2] > -0.04 : (p[2] > 0.035 && p[0] < 0.066 && p[1] < 1.77 && (pass === 1 || (p[1] > 1.622 && p[1] < 1.725 && p[0] < 0.052)))), mid = new Map(), out = [];
+  const hem = (p) => FEMALE && p[0] < 0.3 && Math.min(Math.abs(p[1] - 0.135), Math.abs(1.062 + p[2] * 0.12 - p[1])) < (pass === 0 ? 0.012 : 0.007);
+  const wanted = (p) => hem(p) || p[1] > 1.585 && (pass === 0 ? p[2] > -0.04 : (p[2] > 0.035 && p[0] < 0.066 && p[1] < 1.77 && (pass === 1 || (p[1] > 1.622 && p[1] < 1.725 && p[0] < 0.052)))), mid = new Map(), out = [];
   const split = (a, b) => {
     const key = a < b ? `${a},${b}` : `${b},${a}`;
     if (mid.has(key)) return mid.get(key);
@@ -235,6 +242,8 @@ fp.forEach((p, i) => {
     const d = Math.max(0, part.sdf(q)); db[part.bone] = Math.min(db[part.bone] ?? 9, d);
     const h = Math.exp(-d / (p[1] > 1.6 ? 0.004 : 0.0095)) * part.over; gs += h; for (const k in part.groups) gw[k] += part.groups[k] * h;
   }
+  // The fabric reads a little cooler than skin, but trained legs still have to glow through it
+  const cloth = tights(q); if (cloth) for (const k in gw) gw[k] *= 1 - 0.2 * cloth;
   const soft = { hips: 0.03, spine: 0.034, chest: 0.034, neck: 0.02, head: 0.014, upperArm: 0.02, foreArm: 0.015, hand: 0.011, thigh: 0.028, shin: 0.018, foot: 0.014 };
   for (const b of boneNames) w[paired.has(b) ? b + s : b] = Math.exp(-db[b] / soft[b]);
   // The clavicle carries the top of the shoulder so that raised arms keep their shape

@@ -18,7 +18,7 @@ Reihenfolge einhalten: Phase 7 legt alle neuen Datenfelder an, danach gibt es ke
 
 | Datei | Was sie zeigt |
 | --- | --- |
-| `design/figures-v2/sculpt.mjs` | Modelliert beide Figuren, mit ruhigem Kopf wie bei einer Schaufensterpuppe. `node design/figures-v2/sculpt.mjs male`, dasselbe mit `female`, je rund 10 s, gleichzeitig startbar. Die `.bin`-Dateien sind nicht im Git, also zuerst erzeugen |
+| `design/figures-v2/sculpt.mjs` | Modelliert beide Figuren, mit ruhigem Kopf wie bei einer Schaufensterpuppe. Er trägt kurze Shorts, sie eine lange enge Sporthose und ein Sporttop. `node design/figures-v2/sculpt.mjs male`, dasselbe mit `female`, je rund 10 s, gleichzeitig startbar. Die `.bin`-Dateien sind nicht im Git, also zuerst erzeugen |
 | `design/figures-v2/index.html` | <http://localhost:5190/figures-v2/index.html>, `?view=face`, `body`, `moves`, `new`, `&t=0` für eine andere Stelle der Bewegung |
 | `design/figures-v2/new-moves.js` | Neun neue Bewegungen mit Kameraeinstellung |
 | `design/motion/index.html` | <http://localhost:5190/motion/index.html>, Wärmelinie, Hauptknopf, Zahlenrad, Halten, Bereichsmarke. Das Zahlenrad steckt in `design/motion/dial.js`. `?n=7` für einen Zwischenstand |
@@ -31,7 +31,7 @@ Reihenfolge einhalten: Phase 7 legt alle neuen Datenfelder an, danach gibt es ke
 - `loadFigureData(url)` in `src/figure/figure.js` merkt sich bisher genau eine Datei. Auf eine `Map` je URL umstellen, sonst erscheint immer die zuerst geladene Figur.
 - `FigureStage`: gewünschte Figur aus dem Profil über `stage` hereinreichen. Die Figur gehört auch in `signature`, sonst bleibt ein stehendes Bild bei der alten. Beim Wechsel die alte zeigen, bis die neue geladen ist, dann tauschen und Geometrie, Skelett und Material der alten freigeben. Weiterhin **ein** Renderer.
 - `new-moves.js` in `src/figure/exercises.js` einfügen, `meta` zusammenführen, `MoveId` und `exercises.d.ts` ergänzen.
-- Geladen wird nur die gewählte Figur (rund 1,8 MB). Das Offline-Paket enthält beide, damit ein Wechsel ohne Netz geht, und wächst dadurch von rund 2,4 auf 4,5 MB.
+- Geladen wird nur die gewählte Figur (rund 1,9 MB). Das Offline-Paket enthält beide, damit ein Wechsel ohne Netz geht, und wächst dadurch von rund 2,4 auf 4,7 MB.
 
 **Einrichtung**, zwei neue Fragen am Anfang:
 
@@ -72,13 +72,13 @@ Fertig, wenn: eine Sicherung der Version 1 und ein gespeicherter Stand der Versi
 - `role="progressbar"` mit den bisherigen Werten bleibt. Der Kopf darf die runden Knöpfe links und rechts nicht berühren, bei 360 px prüfen.
 - Bei „Eine Übung auslassen" ändert sich die geplante Zahl, der Kopf springt dann nicht, sondern wandert.
 
-**Zahlenrad.** Überall, wo man eine Zahl einstellt, wischt man quer durch die Werte. Der Wert in der Mitte ist groß und gilt, die Nachbarn sind klein, darunter laufen Striche mit. Minus und Plus bleiben an den Rändern, für feuchte Hände, Tastatur und Screenreader.
+**Zahlenrad.** Überall, wo man eine Zahl einstellt, wischt man quer durch die Werte. Nur der gewählte Wert steht da, groß in der Mitte. Links und rechts davon laufen Striche mit, ein Strich je Wert, keine Nachbarzahlen und keine zweite Reihe. Minus und Plus bleiben an den Rändern, für feuchte Hände, Tastatur und Screenreader.
 
 `design/motion/dial.js` samt CSS als React-Komponente `src/ui/Dial.tsx` übernehmen. Das Verhalten bleibt genau so:
 
 - Mit dem Finger scrollt der Browser selbst (`scroll-snap`), dadurch stimmt der Schwung. Nicht durch eine eigene Wischgeste ersetzen.
 - Minus, Plus und Pfeiltasten setzen den Wert sofort, das Rad gleitet nach. Kein `behavior: 'smooth'`: Damit hing die Anzeige bei schnellem Tippen hinter dem Wert her.
-- Größe und Lage der Zahlen direkt am Element setzen, nicht über React-Zustand. `onChange` feuert nur, wenn die Mitte wechselt.
+- Zahl und Lage der Striche direkt am Element setzen, nicht über React-Zustand. `onChange` feuert nur, wenn die Mitte wechselt.
 - Es gilt immer, was groß in der Mitte steht, auch wenn das Rad beim Tippen auf „Fertig" noch läuft.
 - Ein neuer Satz oder ein neues Gewicht baut das Rad über `key` neu auf. Auf dem iPhone ignoriert ein ausrollendes Rad sonst die neue Position.
 - `navigator.vibrate(4)` je Schritt, wo vorhanden.
@@ -115,7 +115,7 @@ Die Auswahl der eigenen Kettlebells und Hanteln in der Einrichtung bleibt bei An
 - Bedienfeld der neuen Übung: Inhalt 180 ms weich einblenden, die Höhe nicht animieren.
 - `prefers-reduced-motion`: alles sofort, Wärmelinie ohne Bewegung.
 
-Fertig, wenn: die Linie bei 0, 1, 7 und 12 Sätzen aussieht wie die Vorlage, schnelles Tippen auf „Fertig" und „Weiter" nichts verschluckt, das Zahlenrad nach Wischen, Tippen auf eine Nachbarzahl, zwanzigmal schnell Plus und Pfeiltasten denselben Wert zeigt, den es speichert, Halten mit Finger, Maus und Tastatur geht, und bei reduzierter Bewegung nichts wandert.
+Fertig, wenn: die Linie bei 0, 1, 7 und 12 Sätzen aussieht wie die Vorlage, schnelles Tippen auf „Fertig" und „Weiter" nichts verschluckt, das Zahlenrad nach Wischen, Tippen neben die Zahl, zwanzigmal schnell Plus und Pfeiltasten denselben Wert zeigt, den es speichert, Halten mit Finger, Maus und Tastatur geht, und bei reduzierter Bewegung nichts wandert.
 
 ## Phase 9: Zweiter Plan „Kurz und oft"
 
@@ -245,7 +245,7 @@ Eine Sicherung aus der Zeit vor Phase 7 aufheben und nach jeder Phase einspielen
 
 ## Noch ungeprüft
 
-- Bildrate mit den neuen Figuren (rund 46.000 statt 35.000 Punkte) auf echten Handys. Reicht sie nicht, zuerst die zweite Verfeinerung am Kopf weglassen (`pass < 1`).
+- Bildrate mit den neuen Figuren (bis 50.000 statt 35.000 Punkte) auf echten Handys. Reicht sie nicht, zuerst die zweite Verfeinerung am Kopf weglassen (`pass < 1`).
 - Schwung und Einrasten des Zahlenrads auf iPhone und Android. Am Rechner nur mit Maus, Tasten und nachgestelltem Scrollen geprüft.
 - Die neuen Posen und Übungstexte sind nach Lehrbuch gebaut, von keinem Trainer geprüft.
 - Tastatur über dem Namensfeld auf dem iPhone.
