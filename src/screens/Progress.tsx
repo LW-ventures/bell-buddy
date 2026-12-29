@@ -14,7 +14,7 @@ import { useStore } from '../store/useStore';
 import { EXERCISES, MUSCLES, type ExerciseId } from '../program/exercises';
 import { UNITS } from '../program/program';
 import { dayKey } from '../logic/dates';
-import { best, calendar, GROUPS, movedKg, series, trainingMinutes, weeklyVolume, weekHeat, weekSets, weekStreak } from '../logic/stats';
+import { best, calendar, shownGroups, movedKg, series, trainingMinutes, weeklyVolume, weekHeat, weekSets, weekStreak } from '../logic/stats';
 import type { Session } from '../logic/types';
 
 const oneDigit = (v: number) => v.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -117,7 +117,7 @@ export default function Progress() {
 
       <ChartCard title="Sätze diese Woche">
         <ul className="meters">
-          {[...GROUPS].sort((a, b) => ratio[b] - ratio[a]).map((g) => (
+          {shownGroups(done, planned).sort((a, b) => ratio[b] - ratio[a]).map((g) => (
             <li key={g}>
               <span>{MUSCLES[g]}</span>
               <span className="bar"><i style={{ width: `${ratio[g] * 100}%`, background: ramp(0.3 + 0.7 * ratio[g]) }} /></span>

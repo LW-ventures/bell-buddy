@@ -16,7 +16,7 @@ export default function UnitList({ unit, week }: { unit: UnitId; week: number })
         return (
           <li key={id}>
             <Link to={`/exercise/${id}`}>
-              <span>{ex.name}<small>{setsPerExercise(week)} Sätze, {v.lo} bis {v.hi}{ex.perSide && ' je Seite'}</small></span>
+              <span>{ex.name}<small>{setsPerExercise(unit, week)} Sätze, {v.lo} bis {v.hi}{ex.perSide && ' je Seite'}</small></span>
               <b>{ex.load === 'body' ? 'Körpergewicht' : rungLabel(state)}</b>
               <CaretRight aria-hidden="true" />
             </Link>

@@ -6,12 +6,12 @@ import Tabs from '../ui/Tabs';
 import { unlockSound } from '../ui/device';
 import { useStore } from '../store/useStore';
 import { EXERCISES, MUSCLES, type MuscleGroup } from '../program/exercises';
-import { EXTRA_WEEKS, UNITS, type UnitId } from '../program/program';
+import { EXTRA_WEEKS, PROGRAMS, programOf, UNITS, type UnitId } from '../program/program';
 import { WEEKDAYS, weekday, dayKey } from '../logic/dates';
 import { programWeek, steps } from '../logic/plan';
 import { nextUnit, trainedOn, upcoming } from '../logic/schedule';
 import { remaining } from '../logic/session';
-import { GROUPS, weekHeat, weekSets } from '../logic/stats';
+import { allWarm, shownGroups, weekHeat, weekSets } from '../logic/stats';
 
 const COLD_TEXT: Record<MuscleGroup, string> = {
   shoulders: 'Deine Schultern sind', chest: 'Deine Brust ist', back: 'Dein Rücken ist', arms: 'Deine Arme sind', core: 'Dein Rumpf ist', legs: 'Deine Beine sind',
@@ -36,22 +36,24 @@ export default function Body() {
   useScene({ kind: 'body', heat, turn }, panel);
 
   const unit = active?.unit ?? nextUnit(profile, sessions, today);
-  const week = active?.week ?? programWeek(sessions);
+  const program = active ? programOf(active.unit) : PROGRAMS[profile.program];
+  const week = active?.week ?? programWeek(sessions, program);
   const next = upcoming(profile, sessions, today, 2).find((u) => dayKey(u.date) !== dayKey(today));
   const nextText = next ? `Nächstes Training: ${WEEKDAYS[weekday(next.date)]}, ${UNITS[next.unit].name}.` : '';
 
-  const byCold = [...PRIORITY].sort((a, b) => ratio[a] - ratio[b]);
+  const shown = shownGroups(done, planned);
+  const byCold = (shown.length ? PRIORITY.filter((g) => shown.includes(g)) : [...PRIORITY]).sort((a, b) => ratio[a] - ratio[b]);
   const inUnit = new Set(steps(unit, week, profile).map((s) => EXERCISES[s.exercise].muscle));
   const coldest = byCold.find((g) => inUnit.has(g) && ratio[g] < 1) ?? byCold[0];
-  const warmest = [...GROUPS].sort((a, b) => ratio[b] - ratio[a])[0];
-  const labels = [...new Set([warmest, byCold[0], byCold[1]])];
+  const warmest = [...byCold].sort((a, b) => ratio[b] - ratio[a])[0];
+  const labels = [...new Set([warmest, byCold[0], byCold[1]])].filter((g) => g && shown.includes(g));
 
   let title: string, text: string, button = 'Training starten';
   if (active) {
     title = 'Dein Training läuft noch.';
     text = `${UNITS[active.unit].name}: ${active.sets.length} von ${active.sets.length + remaining(steps(active.unit, active.week, profile), active.sets, active.skipped).length} Sätzen geschafft.`;
     button = 'Weitermachen';
-  } else if (GROUPS.every((g) => ratio[g] >= 1)) {
+  } else if (allWarm(done, planned)) {
     title = 'Alles warm.';
     text = `Die Woche ist voll. ${nextText}`;
     button = 'Trotzdem trainieren';
@@ -61,7 +63,7 @@ export default function Body() {
     button = 'Trotzdem trainieren';
   } else if (profile.trainingDays.includes(weekday(today))) {
     title = sessions.length === 0 ? 'Noch ist alles kalt.' : `${COLD_TEXT[coldest]} noch ${ratio[coldest] === 0 ? 'kalt' : 'nicht warm'}.`;
-    text = `Heute: ${UNITS[unit].name}. ${steps(unit, week, profile).length} Sätze in gut 20 Minuten.`;
+    text = `Heute: ${UNITS[unit].name}. ${steps(unit, week, profile).length} Sätze in ${program.duration}.`;
   } else {
     title = 'Heute kühlst du ab.';
     text = nextText;
@@ -92,7 +94,7 @@ export default function Body() {
         <h1>{title}</h1>
         <p>{text}</p>
         <button className="cta" onClick={() => go(unit)}>{button}</button>
-        {!active && EXTRA_WEEKS.includes(week) && <button className="plain" onClick={() => go('D')}>Zusatzeinheit Oberkörper</button>}
+        {!active && program.extra && EXTRA_WEEKS.includes(week) && <button className="plain" onClick={() => go(program.extra!)}>Zusatzeinheit {UNITS[program.extra].name}</button>}
       </section>
       <Tabs />
     </main>

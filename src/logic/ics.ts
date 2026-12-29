@@ -7,7 +7,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 // Local time without a time zone: the appointment stays at 18:00 wherever the phone is
 const stamp = (d: Date, h: number, m: number) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(h)}${pad(m)}00`;
 
-export function buildIcs(days: Weekday[], time: string, now: Date, title: string): string {
+export function buildIcs(days: Weekday[], time: string, now: Date, title: string, minutes = 20): string {
   const [h, m] = time.split(':').map(Number);
   const events = days.flatMap((day) => {
     const first = addDays(now, (day - weekday(now) + 7) % 7);
@@ -16,7 +16,7 @@ export function buildIcs(days: Weekday[], time: string, now: Date, title: string
       `UID:training-${DAYS[day]}@kettlebell-trainer`,
       `DTSTAMP:${now.toISOString().replace(/[-:]|\.\d{3}/g, '')}`,
       `DTSTART:${stamp(first, h, m)}`,
-      'DURATION:PT25M',
+      `DURATION:PT${minutes + 5}M`,
       `RRULE:FREQ=WEEKLY;BYDAY=${DAYS[day]}`,
       `SUMMARY:${title}`,
       `DESCRIPTION:Training am ${WEEKDAYS[day]}`,

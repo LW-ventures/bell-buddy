@@ -1,7 +1,8 @@
 import { EXERCISES, MUSCLES, type ExerciseId, type MuscleGroup } from '../program/exercises';
-import { CORE_UNITS } from '../program/program';
+import { PROGRAMS } from '../program/program';
 import { addDays, dayKey, startOfWeek, weekKey } from './dates';
 import { programWeek, steps } from './plan';
+import { upcoming } from './schedule';
 import type { Profile, SetLog, Session } from './types';
 
 export const GROUPS = Object.keys(MUSCLES) as MuscleGroup[];
@@ -13,16 +14,28 @@ export const inWeek = (sessions: Session[], date: Date) => sessions.filter((s) =
 export function weekSets(sessions: Session[], profile: Profile, date: Date, running: SetLog[] = []) {
   const done = zero(), planned = zero();
   for (const s of [...inWeek(sessions, date).flatMap((x) => x.sets), ...running]) done[EXERCISES[s.exercise].muscle]++;
-  const monday = startOfWeek(date);
-  const week = programWeek(sessions.filter((s) => new Date(s.startedAt) < new Date(monday.getFullYear(), monday.getMonth(), monday.getDate())));
-  for (const unit of CORE_UNITS) for (const step of steps(unit, week, profile)) planned[EXERCISES[step.exercise].muscle]++;
+  // The plan of the week as it looked on Monday: one unit per training day, at most one round.
+  // Missed days do not change the number.
+  const monday = startOfWeek(date), sunday = dayKey(addDays(monday, 6)), program = PROGRAMS[profile.program];
+  const before = sessions.filter((s) => dayKey(s.startedAt) < dayKey(monday));
+  const week = programWeek(before, program);
+  for (const { date: d, unit } of upcoming(profile, before, monday, program.units.length)) {
+    if (dayKey(d) <= sunday) for (const step of steps(unit, week, profile)) planned[EXERCISES[step.exercise].muscle]++;
+  }
   return { done, planned };
 }
 
 /** 0..1 per group: how warm the body is this week. */
 export function weekHeat(done: Record<MuscleGroup, number>, planned: Record<MuscleGroup, number>) {
-  return Object.fromEntries(GROUPS.map((g) => [g, planned[g] ? Math.min(1, done[g] / planned[g]) : 0])) as Record<MuscleGroup, number>;
+  return Object.fromEntries(GROUPS.map((g) => [g, planned[g] ? Math.min(1, done[g] / planned[g]) : done[g] ? 1 : 0])) as Record<MuscleGroup, number>;
 }
+
+/** Groups with something planned or done: only these are shown. */
+export const shownGroups = (done: Record<MuscleGroup, number>, planned: Record<MuscleGroup, number>) => GROUPS.filter((g) => planned[g] > 0 || done[g] > 0);
+
+/** Everything the week asks for is done. */
+export const allWarm = (done: Record<MuscleGroup, number>, planned: Record<MuscleGroup, number>) =>
+  GROUPS.some((g) => planned[g] > 0) && GROUPS.every((g) => done[g] >= planned[g]);
 
 export const STREAK_MIN = 2;
 

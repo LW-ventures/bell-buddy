@@ -1,13 +1,13 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { EXERCISES, WARMUP, WARMUP_COUNT, type ExerciseId } from '../program/exercises';
+import { EXERCISES, WARMUP_COUNT, type ExerciseId } from '../program/exercises';
 import { snapState, startState } from '../logic/progression';
 import { programWeek, steps } from '../logic/plan';
 import { finishSession, remaining, type States } from '../logic/session';
 import type { Data } from '../logic/backup';
 import type { ActiveSession, BodyWeight, Feeling, Moves, Profile, Rung, Session, Trip } from '../logic/types';
 import { fillStates, upgrade, VERSION } from '../logic/upgrade';
-import type { UnitId } from '../program/program';
+import { programOf, type UnitId } from '../program/program';
 
 interface State {
   profile: Profile | null;
@@ -59,10 +59,10 @@ export const useStore = create<State>()(persist((set, get) => ({
   })),
 
   start: (unit) => set(({ sessions }) => ({
-    active: { unit, week: programWeek(sessions), startedAt: new Date().toISOString(), sets: [], warmup: 0, warmupUntil: null, restUntil: null, override: {}, ended: false },
+    active: { unit, week: programWeek(sessions, programOf(unit)), startedAt: new Date().toISOString(), sets: [], warmup: 0, warmupUntil: null, restUntil: null, override: {}, ended: false },
   })),
 
-  warm: (step) => set(running(() => ({ warmup: step, warmupUntil: step < WARMUP_COUNT ? later(WARMUP[step].seconds) : null }))),
+  warm: (step) => set(running((active) => ({ warmup: step, warmupUntil: step < WARMUP_COUNT ? later(programOf(active.unit).warmup) : null }))),
 
   chooseWeight: (exercise, rung) => set(running((active) => ({ override: { ...active.override, [exercise]: rung } }))),
 

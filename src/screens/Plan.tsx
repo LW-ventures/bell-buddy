@@ -7,7 +7,8 @@ import UnitList from '../ui/UnitList';
 import CalendarSheet from '../ui/CalendarSheet';
 import { unlockSound } from '../ui/device';
 import { useStore } from '../store/useStore';
-import { CORE_UNITS, EXTRA_WEEKS, PROGRAM_NAME, UNITS, WEEKS, type UnitId } from '../program/program';
+import { EXTRA_WEEKS, PROGRAMS, UNITS, WEEKS, type UnitId } from '../program/program';
+import ProgramSheet from './ProgramSheet';
 import { addDays, dayKey, startOfWeek, weekday, WEEKDAYS, WEEKDAYS_SHORT } from '../logic/dates';
 import { programWeek, steps } from '../logic/plan';
 import { upcoming } from '../logic/schedule';
@@ -19,19 +20,20 @@ const list = (items: string[]) => (items.length < 2 ? items.join('') : `${items.
 function Welcome({ changed }: { changed: boolean }) {
   const profile = useStore((s) => s.profile)!, sessions = useStore((s) => s.sessions);
   const navigate = useNavigate();
-  const week = programWeek(sessions), first = upcoming(profile, sessions, new Date(), 1)[0];
+  const program = PROGRAMS[profile.program];
+  const week = programWeek(sessions, program), first = upcoming(profile, sessions, new Date(), 1)[0];
   return (
     <Screen
       title={`${changed ? 'Dein Plan ist angepasst' : 'Dein Plan steht'}${profile.name && `, ${profile.name}`}.`}
       footer={<div className="footer"><button className="cta" onClick={() => navigate('/', { replace: true })}>Alles klar</button></div>}
     >
       <section className="glass card">
-        <h2>Programm {PROGRAM_NAME}</h2>
-        <p>Drei Einheiten im Wechsel, immer {list(profile.trainingDays.map((d) => WEEKDAYS[d]))}. Jede dauert gut 20 Minuten.</p>
+        <h2>Programm {program.name}</h2>
+        <p>{program.units.length === 5 ? 'Fünf' : 'Drei'} Einheiten im Wechsel, immer {list(profile.trainingDays.map((d) => WEEKDAYS[d]))}. Jede dauert {program.duration}.</p>
         {first && <p>Als Erstes: {dayKey(first.date) === dayKey(new Date()) ? 'heute' : WEEKDAYS[weekday(first.date)]}, {UNITS[first.unit].name}.</p>}
         <p>Die Gewichte sind ein Vorschlag. Du kannst sie vor jedem Satz ändern, und nach jeder Einheit passt die App sie an.</p>
       </section>
-      {CORE_UNITS.map((unit) => (
+      {program.units.map((unit) => (
         <section className="glass card" key={unit}>
           <h2>{UNITS[unit].name}</h2>
           <UnitList unit={unit} week={week} />
@@ -47,16 +49,17 @@ export default function Plan() {
   const welcome = (useLocation().state as { welcome?: 'new' | 'changed' } | null)?.welcome;
   const [open, setOpen] = useState<UnitId | null>(null);
   const [calendar, setCalendar] = useState(false);
+  const [switching, setSwitching] = useState(false);
   if (welcome) return <Welcome changed={welcome === 'changed'} />;
 
-  const today = new Date(), week = programWeek(sessions);
+  const today = new Date(), program = PROGRAMS[profile.program], week = programWeek(sessions, program);
   const next = upcoming(profile, sessions, today, 6);
   const monday = startOfWeek(today);
   const days = Array.from({ length: 7 }, (_, i) => {
     const day = addDays(monday, i), key = dayKey(day);
     return { day, key, done: sessions.filter((s) => dayKey(s.startedAt) === key), planned: next.find((u) => dayKey(u.date) === key), sport: profile.sportDays.includes(weekday(day)) };
   });
-  const units: UnitId[] = EXTRA_WEEKS.includes(week) ? [...CORE_UNITS, 'D'] : CORE_UNITS;
+  const units: UnitId[] = program.extra && EXTRA_WEEKS.includes(week) ? [...program.units, program.extra] : program.units;
 
   const train = (unit: UnitId) => {
     unlockSound();
@@ -66,6 +69,17 @@ export default function Plan() {
 
   return (
     <Screen title="Plan" sub={`Woche ${week} von ${WEEKS}`}>
+      <section className="glass card plan-row">
+        <ul className="rows">
+          <li>
+            <button onClick={() => setSwitching(true)} disabled={!!active}>
+              <span>{program.name}<small>{active ? 'Wechseln geht nach dem laufenden Training' : `${program.days}, ${program.duration}`}</small></span>
+              <CaretRight aria-hidden="true" />
+            </button>
+          </li>
+        </ul>
+      </section>
+
       <section className="glass card">
         <h2>Diese Woche</h2>
         <ul className="week">
@@ -104,7 +118,7 @@ export default function Plan() {
           {units.map((u) => (
             <li key={u}>
               <button onClick={() => setOpen(u)}>
-                <span>{UNITS[u].name}<small>{u === 'D' ? 'Zusatz, freiwillig' : `${steps(u, week, profile).length} Sätze`}</small></span>
+                <span>{UNITS[u].name}<small>{u === program.extra ? 'Zusatz, freiwillig' : `${steps(u, week, profile).length} Sätze`}</small></span>
                 <CaretRight aria-hidden="true" />
               </button>
             </li>
@@ -120,6 +134,7 @@ export default function Plan() {
         </Sheet>
       )}
       {calendar && <CalendarSheet onClose={() => setCalendar(false)} />}
+      {switching && <ProgramSheet onClose={() => setSwitching(false)} />}
     </Screen>
   );
 }

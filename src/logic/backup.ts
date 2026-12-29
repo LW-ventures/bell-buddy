@@ -1,4 +1,5 @@
 // Backup file: everything the app knows, as readable JSON. A file from elsewhere is checked before it replaces anything.
+import { UNITS } from '../program/program';
 import { EXERCISES } from '../program/exercises';
 import type { States } from './session';
 import type { BodyWeight, Moves, Profile, Session, Trip } from './types';
@@ -34,7 +35,7 @@ const isState = ([id, s]: [string, unknown]) =>
 const isSet = (s: unknown) => isObject(s) && isExercise(s.exercise) && isNumber(s.reps) && isWeight(s.weight) && isNumber(s.variant) && typeof s.at === 'string';
 
 const isSession = (s: unknown) =>
-  isObject(s) && typeof s.id === 'string' && ['A', 'B', 'C', 'D'].includes(s.unit as string) && isNumber(s.week) && isDate(s.startedAt) && isDate(s.endedAt) &&
+  isObject(s) && typeof s.id === 'string' && Object.hasOwn(UNITS, s.unit as string) && isNumber(s.week) && isDate(s.startedAt) && isDate(s.endedAt) &&
   typeof s.counted === 'boolean' && Array.isArray(s.sets) && s.sets.every(isSet);
 
 const isBodyWeight = (w: unknown) => isObject(w) && isDate(w.date) && isNumber(w.kg);

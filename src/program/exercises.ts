@@ -1,7 +1,7 @@
 import type { MoveId } from '../figure/scene';
 
 export type MuscleGroup = 'shoulders' | 'chest' | 'back' | 'arms' | 'core' | 'legs';
-export type ExerciseId = 'pullup' | 'pushup' | 'press' | 'lateral' | 'splitsquat' | 'pullthrough' | 'deadlift' | 'swing' | 'row' | 'curl' | 'triceps';
+export type ExerciseId = 'pullup' | 'pushup' | 'press' | 'lateral' | 'splitsquat' | 'pullthrough' | 'deadlift' | 'swing' | 'row' | 'curl' | 'triceps' | 'goblet' | 'floorpress' | 'rearfly';
 
 export const MUSCLES: Record<MuscleGroup, string> = { shoulders: 'Schultern', chest: 'Brust', back: 'Rücken', arms: 'Arme', core: 'Rumpf', legs: 'Beine' };
 
@@ -106,13 +106,31 @@ export const EXERCISES: Record<ExerciseId, Exercise> = {
     how: ['Halte die Kettlebell mit beiden Händen am Griff über dem Kopf, die Kugel zeigt nach unten.', 'Beug nur die Ellenbogen und senk sie hinter den Kopf, die Oberarme bleiben neben den Ohren.', 'Streck die Arme wieder ganz durch.'],
     mistake: 'Die Ellenbogen weit ausstellen oder ins Hohlkreuz fallen.',
   },
+  goblet: {
+    id: 'goblet', name: 'Goblet Squat', muscle: 'legs', warm: ['legs', 'core'], perSide: false, load: 'weight', dumbbell: true,
+    start: { new: 10, experienced: 10 }, variants: tempo(10, 20, 'goblet', slowPause),
+    how: ['Halte die Kettlebell mit beiden Händen seitlich am Griff dicht vor der Brust, Füße etwas breiter als die Hüfte.', 'Setz dich zwischen die Fersen, die Knie folgen den Zehen, der Oberkörper bleibt aufrecht.', 'Drück dich über den ganzen Fuß wieder hoch.'],
+    mistake: 'Die Fersen abheben oder die Knie nach innen fallen lassen.',
+  },
+  floorpress: {
+    id: 'floorpress', name: 'Floor Press einarmig', muscle: 'chest', warm: ['chest', 'arms', 'shoulders'], perSide: true, load: 'weight', dumbbell: true,
+    start: { new: 6, experienced: 10 }, variants: tempo(8, 15, 'floorpress', slowPause),
+    how: ['Leg dich auf den Rücken, Knie aufgestellt, die Kettlebell liegt am Unterarm. Nimm sie mit beiden Händen auf.', 'Drück gerade nach oben, bis der Arm gestreckt ist, das Handgelenk bleibt gerade.', 'Lass ab, bis der Oberarm den Boden leicht berührt, der Ellenbogen etwa 45 Grad vom Körper.'],
+    mistake: 'Den Ellenbogen auf den Boden fallen lassen oder das Handgelenk abknicken.',
+  },
+  rearfly: {
+    id: 'rearfly', name: 'Reverse Fly einarmig', muscle: 'shoulders', warm: ['shoulders', 'back'], perSide: true, load: 'weight', dumbbell: false,
+    start: { new: 4, experienced: 4 }, variants: tempo(12, 20, 'rearfly', 'Oben 2 Sekunden halten'),
+    how: ['Stütz dich mit einer Hand auf einen Stuhl, der Rücken ist gerade und fast waagerecht.', 'Heb den fast gestreckten Arm zur Seite, bis er auf Höhe des Rückens ist.', 'Lass ihn langsam sinken.'],
+    mistake: 'Den Oberkörper aufdrehen oder den Ellenbogen stark beugen, dann wird es ein Rudern.',
+  },
 };
 
-export interface Warmup { move: MoveId; name: string; hint: string; seconds: number }
+export interface Warmup { move: MoveId; name: string; hint: string }
 
 export const WARMUP: Warmup[] = [
-  { move: 'squat', name: 'Kniebeugen', hint: 'Ohne Gewicht, locker und gleichmäßig', seconds: 45 },
-  { move: 'hinge', name: 'Hüftbeugen', hint: 'Ohne Gewicht, wie beim Swing aus der Hüfte', seconds: 45 },
-  { move: 'floorpushup', name: 'Liegestütze', hint: 'Ein paar ruhige, auf den Knien geht auch', seconds: 45 },
+  { move: 'squat', name: 'Kniebeugen', hint: 'Ohne Gewicht, locker und gleichmäßig' },
+  { move: 'hinge', name: 'Hüftbeugen', hint: 'Ohne Gewicht, wie beim Swing aus der Hüfte' },
+  { move: 'floorpushup', name: 'Liegestütze', hint: 'Ein paar ruhige, auf den Knien geht auch' },
 ];
 export const WARMUP_COUNT = WARMUP.length;

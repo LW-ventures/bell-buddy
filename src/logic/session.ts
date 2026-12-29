@@ -1,6 +1,7 @@
 import { EXERCISES, type ExerciseId } from '../program/exercises';
 import { advance, type Change } from './progression';
 import { steps, type Step } from './plan';
+import { UNITS } from '../program/program';
 import type { ActiveSession, ExerciseState, Feeling, Profile, Session, SetLog } from './types';
 
 export type States = Partial<Record<ExerciseId, ExerciseState>>;
@@ -27,7 +28,7 @@ export function finishSession(active: ActiveSession, profile: Profile, states: S
     const used: ExerciseState = { ...current, weight: last.weight, tool: last.tool, variant: last.variant };
     const wanted = planned.filter((p) => p.exercise === exercise).length;
     // A light week has fewer sets and must not push the weights up
-    const result = advance(used, EXERCISES[exercise], profile, logs.map((l) => l.reps), Math.max(wanted, 3), feeling);
+    const result = advance(used, EXERCISES[exercise], profile, logs.map((l) => l.reps), Math.max(wanted, UNITS[active.unit].sets), feeling);
     next[exercise] = result.state;
     changes[exercise] = result.change;
   }

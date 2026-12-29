@@ -3,16 +3,18 @@ import { APP_NAME } from '../config';
 import { buildIcs } from '../logic/ics';
 import { WEEKDAYS } from '../logic/dates';
 import { useStore } from '../store/useStore';
+import { PROGRAMS } from '../program/program';
 import { saveFile } from './files';
 import Sheet from './Sheet';
 import SaveButton from './SaveButton';
 
 export default function CalendarSheet({ onClose }: { onClose: () => void }) {
   const days = useStore((s) => s.profile!.trainingDays);
+  const program = useStore((s) => s.profile!.program);
   const [time, setTime] = useState('18:00');
   const [made, setMade] = useState(false);
   const create = async () => {
-    const saved = await saveFile('training.ics', 'text/calendar', buildIcs(days, time, new Date(), APP_NAME));
+    const saved = await saveFile('training.ics', 'text/calendar', buildIcs(days, time, new Date(), APP_NAME, PROGRAMS[program].minutes));
     if (saved) setMade(true);
     return saved;
   };

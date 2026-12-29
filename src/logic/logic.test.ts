@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { EXERCISES } from '../program/exercises';
 import { addDays, dayKey, startOfWeek, weekKey, weekday } from './dates';
-import { programWeek, setsPerExercise, steps } from './plan';
+import { programWeek, setsPerExercise, steps, unitPairs } from './plan';
+import { PROGRAMS, UNITS, type UnitId } from '../program/program';
+import { allWarm } from './stats';
 import { advance, ladder, missingWeight, snapState, startState } from './progression';
 import { nextUnit, openUnits, upcoming } from './schedule';
 import { finishSession } from './session';
@@ -100,15 +102,15 @@ describe('programme and schedule', () => {
     expect(steps('A', 1, { ...profile, hasBar: false })[0].exercise).toBe('row');
   });
   it('has two sets in week 9 and starts over afterwards', () => {
-    expect(setsPerExercise(9)).toBe(2);
+    expect(setsPerExercise('B', 9)).toBe(2);
     expect(steps('B', 9, profile)).toHaveLength(8);
     const rounds = (n: number) => Array.from({ length: n * 3 }, (_, i) => session((['A', 'B', 'C'] as const)[i % 3], '2026-01-05'));
-    expect(programWeek(rounds(8))).toBe(9);
-    expect(programWeek(rounds(9))).toBe(1);
+    expect(programWeek(rounds(8), PROGRAMS.aufbau)).toBe(9);
+    expect(programWeek(rounds(9), PROGRAMS.aufbau)).toBe(1);
   });
   it('keeps the order and ignores uncounted and extra sessions', () => {
-    expect(openUnits([session('A', '2026-03-03')])).toEqual(['B', 'C']);
-    expect(openUnits([session('A', '2026-03-03', { counted: false }), session('D', '2026-03-04')])).toEqual(['A', 'B', 'C']);
+    expect(openUnits([session('A', '2026-03-03')], PROGRAMS.aufbau)).toEqual(['B', 'C']);
+    expect(openUnits([session('A', '2026-03-03', { counted: false }), session('D', '2026-03-04')], PROGRAMS.aufbau)).toEqual(['A', 'B', 'C']);
   });
   it('swaps legs away from the day before other sport', () => {
     const p = { ...profile, sportDays: [4] as Profile['sportDays'] };
@@ -184,5 +186,47 @@ describe('finishing a session', () => {
   it('does not raise weights in the light week', () => {
     const sets = [log('press', 15, 6), log('press', 15, 6)];
     expect(finishSession(active(sets, 9), profile, { press: state() }, 'right', day('2026-03-03'), 'x').changes.press).toBe('same');
+  });
+});
+
+describe('short and often', () => {
+  const short: Profile = { ...profile, program: 'kurz', trainingDays: [0, 1, 2, 3, 4] };
+  const k = PROGRAMS.kurz;
+  it('is a round of five units with eight sets each', () => {
+    expect(k.units).toHaveLength(5);
+    for (const u of k.units) expect(steps(u, 1, short)).toHaveLength(8);
+    expect(steps('K1', 9, short)).toHaveLength(4);
+    const done = k.units.map((u) => session(u, '2026-03-02'));
+    expect(openUnits(done.slice(0, 4), k)).toEqual(['K5']);
+    expect(openUnits(done, k)).toEqual(k.units);
+    expect(programWeek(done, k)).toBe(2);
+  });
+  it('raises the weight after two sets, but not in the light week', () => {
+    const sets = [log('press', 15, 6), log('press', 15, 6)];
+    const active = (week: number): ActiveSession => ({ unit: 'K1', week, startedAt: day('2026-03-03').toISOString(), sets, warmup: 3, warmupUntil: null, restUntil: null, override: {}, ended: false });
+    expect(finishSession(active(1), short, { press: state() }, 'right', day('2026-03-03'), 'x').changes.press).toBe('up');
+    expect(finishSession({ ...active(9), sets: sets.slice(0, 1) }, short, { press: state() }, 'right', day('2026-03-03'), 'x').changes.press).toBe('same');
+  });
+  it('keeps the place of both programmes when switching back and forth', () => {
+    const done = [session('A', '2026-03-02'), session('K1', '2026-03-03'), session('K2', '2026-03-04')];
+    expect(openUnits(done, PROGRAMS.aufbau)).toEqual(['B', 'C']);
+    expect(openUnits(done, k)).toEqual(['K3', 'K4', 'K5']);
+    expect(nextUnit(short, done, day('2026-03-05'))).toBe('K3');
+    expect(nextUnit(profile, done, day('2026-03-05'))).toBe('B');
+  });
+  it('plans one unit per training day of the week, at most one round', () => {
+    const total = (days: Profile['trainingDays']) => Object.values(weekSets([], { ...short, trainingDays: days }, day('2026-03-05')).planned).reduce((a, b) => a + b, 0);
+    expect([total([0, 2]), total([0, 2, 4]), total([0, 1, 3, 4]), total([0, 1, 2, 3, 4]), total([0, 1, 2, 3, 4, 5])]).toEqual([16, 24, 32, 40, 40]);
+  });
+  it('leaves a group without plan out of "all warm"', () => {
+    const zero = { shoulders: 0, chest: 0, back: 0, arms: 0, core: 0, legs: 0 };
+    expect(allWarm(zero, zero)).toBe(false);
+    expect(allWarm({ ...zero, legs: 4 }, { ...zero, legs: 4 })).toBe(true);
+  });
+  it('never has an exercise twice without a bar', () => {
+    for (const id of Object.keys(UNITS) as UnitId[]) {
+      const list = unitPairs(id, { ...short, hasBar: false }).flat();
+      expect(new Set(list).size, id).toBe(list.length);
+    }
   });
 });

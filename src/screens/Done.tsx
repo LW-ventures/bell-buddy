@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useScene } from '../figure/scene';
 import { num } from '../ui/format';
 import { useStore } from '../store/useStore';
-import { GROUPS, movedKg, newBests, trainingMinutes, weekHeat, weekSets } from '../logic/stats';
+import { allWarm, GROUPS, movedKg, newBests, trainingMinutes, weekHeat, weekSets } from '../logic/stats';
 import type { ActiveSession, Feeling } from '../logic/types';
 
 const ANSWERS: [Feeling, string][] = [['easy', 'Leicht'], ['right', 'Passend'], ['hard', 'Schwer']];
@@ -23,7 +23,7 @@ export default function Done({ active, planned: total, onLeave }: { active: Acti
   }, panel);
 
   const sum = (r: Record<string, number>) => GROUPS.reduce((n, g) => n + r[g], 0);
-  const full = GROUPS.every((g) => after.done[g] >= after.planned[g]);
+  const full = allWarm(after.done, after.planned);
   const minutes = trainingMinutes(active.startedAt, active.sets);
   const answer = (feeling: Feeling) => { onLeave(); finish(feeling); navigate('/'); };
 

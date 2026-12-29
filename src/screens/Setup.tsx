@@ -4,6 +4,7 @@ import Dial from '../ui/Dial';
 import { stage, useScene } from '../figure/scene';
 import { useKeyboardInset } from '../ui/device';
 import { useStore } from '../store/useStore';
+import { PROGRAMS } from '../program/program';
 import { WEEKDAYS, WEEKDAYS_SHORT } from '../logic/dates';
 import type { Profile, Weekday } from '../logic/types';
 import { num } from '../ui/format';
@@ -66,7 +67,11 @@ export default function Setup() {
       body: <Chips label="Kettlebells" options={BELLS.map((w) => ({ value: w, text: `${w} kg` }))} chosen={p.kettlebells} onChange={(kettlebells) => set({ kettlebells })} /> },
     { title: 'Auch Kurzhanteln?', text: 'Gewicht je Hantel. Sie kommen erst zum Einsatz, wenn die Kettlebells zu leicht werden.', ok: true,
       body: <Chips label="Kurzhanteln" options={DUMBBELLS.map((w) => ({ value: w, text: `${num(w)} kg` }))} chosen={p.dumbbells} onChange={(dumbbells) => set({ dumbbells })} /> },
-    { title: 'An welchen Tagen willst du trainieren?', text: 'Am besten drei, mit einem freien Tag dazwischen.', ok: p.trainingDays.length >= 2,
+    { title: 'Wie willst du trainieren?', ok: true, body: (
+      <div className="chips choices" role="group" aria-label="Plan">
+        {Object.values(PROGRAMS).map((pr) => <button key={pr.id} aria-pressed={p.program === pr.id} onClick={() => set({ program: pr.id })}>{pr.name}<small>{pr.days}, {pr.duration}</small></button>)}
+      </div>) },
+    { title: 'An welchen Tagen willst du trainieren?', text: PROGRAMS[p.program].advice, ok: p.trainingDays.length >= 2,
       body: <Chips label="Trainingstage" options={days} chosen={p.trainingDays} onChange={(trainingDays) => set({ trainingDays })} /> },
     { title: 'Machst du nebenbei anderen Sport?', text: 'Dann liegen die Beine möglichst nicht am Tag davor. Sonst einfach weiter.', ok: true,
       body: <Chips label="Tage mit anderem Sport" options={days} chosen={p.sportDays} onChange={(sportDays) => set({ sportDays })} /> },
