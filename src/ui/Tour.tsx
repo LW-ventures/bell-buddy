@@ -10,7 +10,7 @@ import { UNITS } from '../program/program';
 
 interface Box { top: number; left: number; width: number; height: number; radius: number; appW: number; appH: number }
 
-const PAD = 6, LOST = 1000;
+const PAD = 6, LOST = 1000, SETTLE = 1500;
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const find = (name?: string) => (name ? document.querySelector<HTMLElement>(`[data-tour="${name}"]`) : null);
 const clamp = (v: number) => Math.max(-1, Math.min(1, v));
@@ -50,7 +50,8 @@ function Guide({ step }: { step: TourStep }) {
   useEffect(() => {
     setFound(null);
     if (!here) return;
-    let seen = performance.now(), last = '', revealed = false;
+    const start = performance.now();
+    let seen = start, last = '', revealed = false;
     const look = () => {
       if (card.current) setHeight(card.current.offsetHeight);
       const el = find(step.target);
@@ -60,8 +61,11 @@ function Guide({ step }: { step: TourStep }) {
       }
       seen = performance.now();
       const box = measure(el), now = JSON.stringify(box);
-      // Only once it rests, a sheet is still sliding in at first
-      if (!revealed && now === last) { revealed = true; reveal(el); }
+      // Only once it rests, a sheet is still sliding in at first. Early on, a target that
+      // ended up outside the screen is fetched again, later the user may scroll as they like.
+      const sliding = el.closest('.sheet')?.getAnimations().some((a) => a.playState !== 'finished');
+      const outside = box.top < 0 || box.top + box.height > box.appH;
+      if (!sliding && now === last && (!revealed || (outside && performance.now() - start < SETTLE))) { revealed = true; reveal(el); }
       if (now !== last) setFound({ el, box });
       last = now;
     };
@@ -107,7 +111,9 @@ function Guide({ step }: { step: TourStep }) {
   const box = found?.box, unit = upcoming(ctx, new Date(), 1)[0]?.unit;
   // Above or below the target, wherever there is more room
   const below = box ? box.appH - (box.top + box.height) >= box.top : true;
-  const place = !box ? { bottom: 24 } : below ? { top: Math.min(box.top + box.height + 12, box.appH - height - 8) } : { bottom: Math.min(box.appH - box.top + 12, box.appH - height - 8) };
+  // Never off the screen, „Überspringen“ must stay in reach
+  const fit = (v: number) => Math.max(8, Math.min(v, box!.appH - height - 8));
+  const place = !box ? { bottom: 24 } : below ? { top: fit(box.top + box.height + 12) } : { bottom: fit(box.appH - box.top + 12) };
   const look: [number, number] = box ? [clamp(((box.left + box.width / 2) / box.appW - 0.2) * 1.6), below ? 0.8 : -0.8] : [0, 0];
 
   return (

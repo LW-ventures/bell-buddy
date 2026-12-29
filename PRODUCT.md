@@ -31,7 +31,8 @@ Der eigene Körper ist die Statistik. Muskeln, die diese Woche trainiert wurden,
 - Alle Daten bleiben auf dem Gerät. Der Code darf öffentlich sein, Nutzungsdaten und persönliche Angaben nicht. Beispiele und Tests enthalten keine echten Personen.
 - Web-Apps auf dem iPhone können nicht verlässlich vibrieren und ohne Server nicht erinnern. Deshalb Ton am Pausenende und Kalender-Export.
 - Jede Kettlebell ist nur einmal vorhanden. Übungen nutzen deshalb eine Kugel und laufen, wo nötig, je Seite.
-- Der Name ist offen. Arbeitstitel im Code an genau einer Stelle halten.
+- Die App heißt „Bell Buddy“, der Name steht im Code an genau einer Stelle (`src/config.ts`).
+- Neue Nutzer bekommen eine kurze, überspringbare Einführung auf den echten Bildschirmen und Tipps im ersten Training. Beides lässt sich in den Einstellungen wiederholen.
 
 ## Voice
 

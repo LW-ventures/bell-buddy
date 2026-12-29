@@ -1,6 +1,6 @@
 # Bauplan, dritter Teil: Einführung mit Bell Buddy
 
-Status: **geplant, noch nicht freigegeben.** Setzt `PLAN-2.md` fort. Veröffentlichen bleibt der letzte Schritt und braucht eine ausdrückliche Freigabe.
+Status: **gebaut (Phasen 12 bis 15), im Browser geprüft, noch nicht auf dem Handy.** Abweichungen stehen am Ende. Setzt `PLAN-2.md` fort. Veröffentlichen bleibt der letzte Schritt und braucht eine ausdrückliche Freigabe.
 
 | Phase | Inhalt |
 | --- | --- |
@@ -203,3 +203,9 @@ Fertig, wenn: Satztraining und Rundentraining jeweils alle passenden Tipps genau
 - Punkte, Abzeichen oder Konfetti am Ende
 - Ferien, Kalender, Programmwechsel und Körpergewicht im Rundgang. Wer sie braucht, findet sie, und jeder weitere Schritt erhöht die Zahl derer, die abbrechen
 - Ton oder Sprachausgabe
+
+## Abweichungen beim Bauen
+
+- Der Gewichts-Tipp erscheint beim nächsten Satz mit mehreren Gewichten, nicht nur beim zweiten: Im Aufbau-Plan ist der zweite Satz Liegestütze.
+- Ohne nächstes Training springt der Rundgang vom Plan direkt zu „Fortschritt“, sonst gäbe es eine Schleife.
+- Während eine Tipp-Karte steht, rückt die Figur im Training darunter.

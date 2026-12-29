@@ -31,6 +31,7 @@ export default function Settings() {
   const profile = useStore((s) => s.profile)!, save = useStore((s) => s.saveProfile), reset = useStore((s) => s.reset);
   const navigate = useNavigate(), install = useInstall();
   const [calendar, setCalendar] = useState(false);
+  const beginTour = useStore((s) => s.beginTour), training = useStore((s) => s.active !== null);
 
   const backup = () => {
     const { profile, exercises, sessions, bodyweight, moves, trips } = useStore.getState(), now = new Date();
@@ -43,6 +44,7 @@ export default function Settings() {
         <h2>Training</h2>
         <ul className="rows">
           <li><button onClick={() => navigate('/setup')}><span>Einrichtung ändern<small>Name, Figur, Gewichte, Geräte, Tage</small></span><CaretRight aria-hidden="true" /></button></li>
+          <li><button disabled={training} onClick={() => { beginTour(); navigate('/'); }}><span>Einführung noch einmal zeigen<small>{training ? 'Geht nach dem laufenden Training' : 'Bell Buddy führt dich durch die App'}</small></span><CaretRight aria-hidden="true" /></button></li>
         </ul>
         <label className="setting">
           <span>Ton am Ende der Pause</span>

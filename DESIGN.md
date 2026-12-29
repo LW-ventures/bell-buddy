@@ -92,6 +92,17 @@ Die Kettlebell der Figur mit leuchtendem Gesicht und schwebenden Händen, ohne B
 - Bei reduzierter Bewegung steht er still da, der Auftritt am Morgen entfällt.
 - Abschaltbar in den Einstellungen.
 
+## Einführung und Tipps
+
+Bell Buddy führt neue Nutzer über die echten Bildschirme und gibt im ersten Training kurze Tipps. Ablauf und Texte: `PLAN-3.md`, `src/logic/tour.ts`.
+
+- **Hervorhebung:** alles andere abgedunkelt, 2px Glutrand um das Ziel, gleitet zum nächsten. Nur das Ziel und die Karte reagieren.
+- **Karte:** Milchglas, links Bell Buddy, rechts der Text, darunter „Überspringen“, der Stand und bei Bedarf „Weiter“. Über oder unter dem Ziel, nie darauf. Keine Sprechblase.
+- **Ebenen:** Abdunklung 5, Blatt 6, Hervorhebung 7, Karte 8.
+- **Im Training** wird nichts gesperrt oder abgedunkelt: kleine Karte unter der Kopfzeile, das Ziel bekommt nur den Glutrand. Die Figur rückt darunter, damit die Bewegung sichtbar bleibt.
+- **Nie zweimal:** Hält die Figur die Kettlebell, steht in der Karte nur Text.
+- Bei reduzierter Bewegung springt die Hervorhebung, er steht still.
+
 ## Zahlen eingeben
 
 - **Zahlenrad** (`src/ui/Dial.tsx`) für Werte mit gleichem Abstand: Wiederholungen, Pausen, Körpergewicht, Liegestütze, Klimmzüge. Nur Striche links und rechts der großen Zahl, keine Nachbarzahlen. Warme Striche zeigen den Zielbereich.

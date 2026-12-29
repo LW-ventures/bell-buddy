@@ -9,10 +9,11 @@ export default function Sheet({ title, onClose, children }: { title: string; onC
 
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
-    sheet.current?.focus();
+    // It is still below the screen at this moment, scrolling to it would shift the whole app
+    sheet.current?.focus({ preventScroll: true });
     const key = (e: KeyboardEvent) => e.key === 'Escape' && close.current();
     addEventListener('keydown', key);
-    return () => { removeEventListener('keydown', key); before?.focus(); };
+    return () => { removeEventListener('keydown', key); before?.focus({ preventScroll: true }); };
   }, []);
 
   const down = (e: PointerEvent) => { from.current = e.clientY; e.currentTarget.setPointerCapture(e.pointerId); sheet.current!.style.transition = 'none'; };
