@@ -52,7 +52,7 @@ Formen: Bedienfeld 30px, Karte 26px, alles zum Drücken ist rund oder pillenför
 
 ## Figur
 
-Grundlage ist `design/thermal/figure/`. Ab Phase 7 gelten die Figuren aus `design/figures-v2/`: Mann und Frau, mit Gesicht.
+Grundlage ist `design/thermal/figure/`. Ab Phase 7 gelten die Figuren aus `design/figures-v2/`: Mann und Frau.
 
 - `figure.bin`: modellierte Figur (rund 35.000 Punkte, 1,4 MB) mit Skelett und Muskelgruppen je Punkt. Wird von `tools/build-figure.mjs` erzeugt.
 - `figure.js`: `Figure` (Pose, Wärme, Kettlebell, Geräte) und `fitCamera` (Bildausschnitt über dem Bedienfeld, für jede Displaygröße).
@@ -67,7 +67,7 @@ Regeln:
 - Nicht rendern, wenn die Seite verborgen ist, ein Bogen offen ist oder ein Bildschirm ohne bewegte Figur zu sehen ist.
 - Ohne WebGL funktioniert die App weiter, statt der Figur steht der Übungsname groß im Bild.
 - Die Kettlebell ist kalt. Sie nimmt keine Wärmefarbe an.
-- Das Gesicht ist ruhig, mit geschlossenen Augen. Haare, Brauen und Wimpern sind kalt, Lider und Lippen warm, wie auf einer echten Wärmebildkamera. Keine Mimik, keine Augäpfel.
+- Der Kopf ist menschlich geformt, aber ohne Gesichtszüge, wie bei einer Schaufensterpuppe: Kiefer, Wangen, sanfte Nase, Ohren, kühler Haaransatz. Keine Augen, Brauen oder Lippen, das wirkte unheimlich.
 
 ## Bewegung
 
@@ -75,7 +75,7 @@ Regeln:
 - Während des Trainings steigt die Wärme der beteiligten Muskeln nach jedem Satz ein Stück, 600 ms.
 - Knöpfe reagieren beim Drücken: `scale(.97)`, 140 ms, `cubic-bezier(.23,1,.32,1)`. Der Hauptknopf sinkt stattdessen auf seine glühende Kante, Endgültiges wird gehalten statt doppelt getippt. Vorlage: `design/motion/`.
 - Bögen: 320 ms, `cubic-bezier(.32,.72,0,1)`, mit dem Finger schließbar, raus schneller als rein.
-- Bereichswechsel: 160 ms Überblendung, keine Wischanimation. Zahlen zählen nicht hoch, nur die Wiederholungszahl rollt beim Ändern um einen Schritt.
+- Bereichswechsel: 160 ms Überblendung, keine Wischanimation. Zahlen zählen nicht hoch, sie bewegen sich nur, wenn man sie am Zahlenrad (`design/motion/dial.js`) selbst dreht. Warme Striche dort zeigen den Zielbereich.
 - Drehen der Figur: gedämpfte Annäherung, jederzeit umkehrbar.
 - `prefers-reduced-motion`: Die Figur steht in der Endposition der Übung und wechselt auf Knopfdruck zwischen Anfang und Ende, Wärme wird sofort gesetzt.
 

@@ -88,46 +88,31 @@ if (FEMALE) { // sports top, reads a little cooler like the shorts
   P('chest', { chest: 0.6, neutral: 0.1 }, cone([0.072, 1.415, 0.066], [0.074, 1.5, 0.012], 0.013, 0.013), 0.008, 1, 4);
   P('chest', { chest: 0.6, neutral: 0.1 }, cone([0.074, 1.5, 0.0], [0.05, 1.4, -0.09], 0.013, 0.014), 0.008, 1, 4);
 }
-// neck and head
-P('neck', { neutral: 0.8, shoulders: 0.2 }, cone([0, 1.5, -0.018], [0, 1.625, -0.004], mf(0.054, 0.043), mf(0.05, 0.04)), 0.026);
-P('neck', { neutral: 0.7, shoulders: 0.3 }, cone([0.016, 1.505, mf(0.032, 0.024)], [0.05, 1.632, -0.012], mf(0.012, 0.009), mf(0.014, 0.011)), 0.014);
-const skin = { neutral: 0.92 }, hot = { neutral: 1.12 }, cool = { neutral: 0.7 }, dark = { neutral: 0.3 };
+// neck and head: a calm mannequin face. Form only, no lids, brows, lips or nostrils, and one even skin heat.
+P('neck', { neutral: 0.8, shoulders: 0.2 }, cone([0, 1.5, -0.02], [0, 1.625, -0.008], mf(0.05, 0.041), mf(0.046, 0.038)), 0.026);
+P('neck', { neutral: 0.7, shoulders: 0.3 }, cone([0.016, 1.505, mf(0.03, 0.022)], [0.048, 1.632, -0.014], mf(0.011, 0.008), mf(0.012, 0.01)), 0.016);
+const skin = { neutral: 0.92 }, dark = { neutral: 0.5 };
 P('head', skin, ell([0, 1.722, -0.014], [0.071, 0.078, 0.09]), 0.016);
-P('head', skin, ell([0, 1.676, 0.02], [mf(0.054, 0.0495), 0.074, 0.056]), 0.016); // face
-P('head', skin, cone([0.006, mf(1.61, 1.615), 0.05], [mf(0.047, 0.037), mf(1.646, 1.655), 0.0], mf(0.019, 0.0145), mf(0.017, 0.016)), 0.016); // jaw
-P('head', skin, ell([0, mf(1.606, 1.614), 0.0615], [mf(0.018, 0.0125), 0.012, 0.0115]), 0.01); // chin
-P('head', skin, ell([mf(0.043, 0.041), 1.678, 0.046], [0.019, mf(0.011, 0.014), 0.02], tilt(-16)), mf(0.01, 0.014)); // cheekbone
-if (!FEMALE) Cut(ell([0.0605, 1.648, 0.05], [0.014, 0.022, 0.024]), 0.018); // soft hollow below it
-P('head', skin, cone([0.01, 1.713, 0.0715], [0.043, 1.7145, 0.053], mf(0.0095, 0.0045), mf(0.0065, 0.0045)), 0.01); // brow bone
+P('head', skin, ell([0, 1.678, 0.019], [mf(0.056, 0.052), 0.08, 0.06]), 0.024); // face
+P('head', skin, cone([0.006, mf(1.613, 1.618), 0.05], [mf(0.044, 0.035), mf(1.648, 1.656), 0.002], mf(0.0185, 0.0145), mf(0.017, 0.016)), 0.022); // jaw
+P('head', skin, ell([0, mf(1.609, 1.616), 0.06], [mf(0.018, 0.0135), 0.012, 0.0115]), 0.014); // chin
+P('head', skin, ell([0.038, 1.676, 0.046], [0.02, 0.016, 0.02], tilt(-16)), 0.02); // cheek
 /** Where the face built so far has its surface, seen from the front */
 const front = (x, y) => { let z = 0.14; for (let i = 0; i < 60; i++) { const d = field([x, y, z]); if (d < 0.0002) break; z -= d * 0.8; } return z; };
 const on = (x, y, out = 0) => [x, y, front(x, y) + out];
-Cut(ell(on(0.0305, 1.697, mf(0.004, 0.0065)), [0.0175, 0.0105, 0.0125]), mf(0.007, 0.009)); // eye socket
-P('head', hot, ell(on(0.031, 1.6965, mf(-0.0055, -0.0062)), [mf(0.0145, 0.0152), mf(0.0092, 0.0102), 0.0095]), 0.0025); // closed lid
-P('head', dark, cone(on(0.0185, 1.6925, -0.0006), on(0.031, 1.6895, -0.0006), 0.0014, 0.0019), 0.0006); // lashes
-P('head', dark, cone(on(0.031, 1.6895, -0.0006), on(0.0445, 1.6935, -0.0006), 0.0019, 0.0015), 0.0006);
-P('head', dark, cone(on(mf(0.0155, 0.0175), 1.7125, -0.0008), on(0.033, mf(1.7165, 1.7185), -0.0008), mf(0.0034, 0.0016), mf(0.0032, 0.0017)), 0.001); // eyebrow
-P('head', dark, cone(on(0.033, mf(1.7165, 1.7185), -0.0008), on(0.047, mf(1.7115, 1.713), -0.0008), mf(0.0032, 0.0017), mf(0.0013, 0.0009)), 0.001);
-const base = front(0, 1.664);
-P('head', skin, cone([0, 1.704, front(0, 1.704) - 0.003], [0, 1.6675, base + mf(0.0105, 0.0085)], mf(0.0062, 0.0042), mf(0.0078, 0.0056)), mf(0.007, 0.0055)); // nose
-P('head', cool, ell([0, 1.6635, base + mf(0.0115, 0.0095)], [mf(0.0092, 0.0076), 0.0075, 0.0085]), 0.004);
-P('head', cool, ell([mf(0.0105, 0.009), 1.6615, base + 0.0025], [mf(0.0062, 0.005), mf(0.0058, 0.005), 0.008]), 0.0035);
-const lip = mf(0.0036, 0.0046);
-P('head', hot, cone(on(0.004, 1.6405, -0.0008), on(0.0225, 1.6365, -0.0006), lip, 0.0018), 0.002); // lips
-P('head', hot, cone(on(0, 1.6305, -0.0008), on(0.0185, 1.634, -0.0006), lip * 1.2, 0.002), 0.002);
-P('head', dark, cone(on(0, 1.6362, -0.0012), on(0.0235, 1.6364, -0.0004), 0.0014, 0.0011), 0.0004); // mouth line
+Cut(ell(on(0.03, 1.697, 0.0085), [0.024, 0.014, 0.0125]), 0.02); // shallow hollow where the eyes would be
+const base = front(0, 1.666);
+P('head', skin, cone([0, 1.706, front(0, 1.706) - 0.005], [0, 1.669, base + mf(0.0085, 0.007)], mf(0.0062, 0.005), mf(0.0078, 0.0064)), 0.013); // nose
 // Hair reads cold on a thermal camera. It ends at a line forehead to ear and a line ear to nape.
 const behind = (f, planes) => (p) => planes.reduce((x, [a, n]) => { const y = dot(sub(a, p), norm(n)), k = 0.004, h = Math.max(k - Math.abs(x - y), 0) / k; return Math.max(x, y) + h * h * k * 0.25; }, f(p));
 const hairline = [[[0, mf(1.764, 1.762), 0.066], [mf(-0.12, -0.35), 0.62, -0.78]], [[0, 1.688, 0.008], [0, 0.88, -0.46]]];
 if (FEMALE) {
-  P('head', dark, behind(ell([0, 1.726, -0.018], [0.0785, 0.0835, 0.0955]), hairline), 0.0015, 1, 3);
+  P('head', dark, behind(ell([0, 1.726, -0.018], [0.0775, 0.0825, 0.0945]), hairline), 0.004, 1, 3);
   P('head', dark, ell([0, 1.752, -0.121], [0.03, 0.031, 0.027]), 0.006, 1, 3); // bun
 } else {
-  P('head', dark, behind(ell([0, 1.728, -0.016], [0.0765, 0.0835, 0.0945]), hairline), 0.0015, 1, 3);
-  P('head', dark, behind(ell([0, 1.79, 0.018], [0.05, 0.021, 0.056], tilt(-10, 'x')), hairline), 0.012, 1, 3);
+  P('head', dark, behind(ell([0, 1.731, -0.015], [0.0755, 0.084, 0.0945]), hairline), 0.004, 1, 3);
 }
-P('head', cool, ell([0.0745, 1.684, -0.012], [0.0105, mf(0.029, 0.0255), 0.0175], [[0.92, 0, 0.39], [0, 0.98, -0.17], [-0.39, 0.17, 0.92]]), 0.005, 1, 4); // ear
-Cut(ell([0.086, 1.688, -0.003], [0.005, 0.015, 0.0085]), 0.004);
+P('head', skin, ell([0.0735, 1.684, -0.012], [0.0105, mf(0.029, 0.0255), 0.0175], [[0.92, 0, 0.39], [0, 0.98, -0.17], [-0.39, 0.17, 0.92]]), 0.005, 1, 4); // ear
 // arm
 P('upperArm', { shoulders: 1 }, ell(arm(0.05, 0.022, 0), [0.09, mf(0.055, 0.045), mf(0.053, 0.044)], armAx), 0.022);
 P('upperArm', { shoulders: 1 }, ell(arm(0.048, 0.0, 0.034), [0.078, mf(0.036, 0.029), mf(0.034, 0.028)], armAx), 0.013);
@@ -208,7 +193,7 @@ for (let t = 0; t < tris.length; t += 3) {
   ft.push(...v.map(use));
 }
 // Finer triangles where the face needs them: split marked edges, then pull the new points onto the surface
-for (let pass = 0; pass < 3; pass++) {
+for (let pass = 0; pass < 2; pass++) {
   const wanted = (p) => p[1] > 1.585 && (pass === 0 ? p[2] > -0.04 : (p[2] > 0.035 && p[0] < 0.066 && p[1] < 1.77 && (pass === 1 || (p[1] > 1.622 && p[1] < 1.725 && p[0] < 0.052)))), mid = new Map(), out = [];
   const split = (a, b) => {
     const key = a < b ? `${a},${b}` : `${b},${a}`;
@@ -242,13 +227,13 @@ for (let t = 0, e = ft.length; t < e; t += 3) ft.push(twin[ft[t]], twin[ft[t + 2
 const N = fp.length, normals = new Int8Array(N * 4), position = new Int16Array(N * 4), skinI = new Uint8Array(N * 4), skinW = new Uint8Array(N * 4), heatA = new Uint8Array(N * 4), heatB = new Uint8Array(N * 4);
 const boneNames = [...new Set(parts.map((s) => s.bone).filter(Boolean))], paired = new Set(['clav', 'upperArm', 'foreArm', 'hand', 'thigh', 'shin', 'foot']);
 fp.forEach((p, i) => {
-  const face = p[1] > 1.6 && p[2] > 0.03, g = grad(p, face ? 0.0007 : 0.0012), q = [Math.abs(p[0]), p[1], p[2]], s = p[0] >= 0 ? 'L' : 'R';
+  const h01 = Math.min(1, Math.max(0, (p[1] - 1.585) / 0.03)), g = grad(p, 0.0012 + 0.0088 * h01), q = [Math.abs(p[0]), p[1], p[2]], s = p[0] >= 0 ? 'L' : 'R';
   if (p[0] === 0) { g[0] = 0; const l = len(g) || 1; g[1] /= l; g[2] /= l; }
   position.set(p.map((x) => Math.round((x / 2) * 32767)), i * 4); normals.set(g.map((x) => Math.round(x * 127)), i * 4);
   const db = {}, w = {}; const gw = Object.fromEntries(GROUPS.map((x) => [x, 0])); let gs = 0;
   for (const part of parts) if (part.bone) {
     const d = Math.max(0, part.sdf(q)); db[part.bone] = Math.min(db[part.bone] ?? 9, d);
-    const h = Math.exp(-d / (p[1] > 1.6 ? 0.0022 : 0.0095)) * part.over; gs += h; for (const k in part.groups) gw[k] += part.groups[k] * h;
+    const h = Math.exp(-d / (p[1] > 1.6 ? 0.004 : 0.0095)) * part.over; gs += h; for (const k in part.groups) gw[k] += part.groups[k] * h;
   }
   const soft = { hips: 0.03, spine: 0.034, chest: 0.034, neck: 0.02, head: 0.014, upperArm: 0.02, foreArm: 0.015, hand: 0.011, thigh: 0.028, shin: 0.018, foot: 0.014 };
   for (const b of boneNames) w[paired.has(b) ? b + s : b] = Math.exp(-db[b] / soft[b]);
@@ -257,7 +242,8 @@ fp.forEach((p, i) => {
   const top = Object.entries(w).sort((a, b) => b[1] - a[1]).slice(0, 4), ws = top.reduce((a, x) => a + x[1], 0);
   let rest = 255; top.forEach(([b, x], j) => { const v = j === 3 ? rest : Math.min(rest, Math.round((x / ws) * 255)); rest -= v; skinI[i * 4 + j] = boneIndex[b]; skinW[i * 4 + j] = v; });
   if (rest > 0) skinW[i * 4] += rest;
-  let ao = 0; for (const e of face ? [0.005, 0.012, 0.03] : [0.012, 0.03, 0.06]) ao += Math.max(0, Math.min(1, field(add(p, mul(g, e))) / e)) / 3;
+  let ao = 0; for (const e of [0.012, 0.03, 0.06]) ao += Math.max(0, Math.min(1, field(add(p, mul(g, e))) / e)) / 3;
+  ao += (1 - ao) * 0.6 * h01; // the head is shaded softly: wide normals above, little contact shadow here
   GROUPS.forEach((k, j) => { (j < 4 ? heatA : heatB)[i * 4 + (j % 4)] = Math.round(Math.min(1, gw[k] / gs) * 255); });
   heatB[i * 4 + 3] = Math.round(ao * 255);
 });
