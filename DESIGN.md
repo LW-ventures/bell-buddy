@@ -48,7 +48,7 @@ Glas liegt immer **über dem warmen Körper**, damit dessen Wärme durchscheint.
 - `prefers-reduced-transparency` und `prefers-contrast` haben feste Flächen als Ersatz, siehe Ende der CSS-Datei.
 - Das ist eine Annäherung an Apples Liquid Glass. Echte Lichtbrechung gibt es im Browser nicht zuverlässig.
 
-Formen: Bedienfeld 30px, Karte 26px, alles zum Drücken ist rund oder pillenförmig. Abstand zum Rand 12px plus Safe Area.
+Formen: Bedienfeld 30px, Karte 26px, alles zum Drücken ist rund oder pillenförmig. Abstand zum Rand 12px, unten auf Handys mit Home-Leiste Safe Area minus 12px. Die Seite beginnt unter der Statusleiste, nicht dahinter: Mit durchsichtiger Statusleiste lässt iOS unten einen Streifen frei (WebKit 313800).
 
 ## Figur
 
