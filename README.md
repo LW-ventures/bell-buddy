@@ -4,7 +4,7 @@ Private Trainings-App (PWA) für Kettlebell-Pläne: Einheiten auf Wochentage ver
 
 - **Status:** Phase 1 bis 5 aus `PLAN.md` und Phase 7 bis 11 samt Nachtrag aus `PLAN-2.md` gebaut: Einrichtung, Training, Plan, Fortschritt, Einstellungen mit Sicherung und Kalender, offline fähig. Dazu zwei Figuren, fünf Programme, einzelne Tage verschieben und ein Ferienmodus ohne Geräte. Noch nicht auf einem echten Handy geprüft.
 - **Offen:** Phase 6 aus `PLAN.md` (veröffentlichen), nur mit ausdrücklicher Freigabe.
-- **Unterlagen:** `PRODUCT.md` (was und für wen), `DESIGN.md` (Aussehen), `PLAN.md` und `PLAN-2.md` (Programme, Regeln, Bauphasen).
+- **Unterlagen:** `PRODUCT.md` (was und für wen), `DESIGN.md` (Aussehen), `PLAN.md` und `PLAN-2.md` (Programme, Regeln, Bauphasen), `PLAN-3.md` (Einführung mit Bell Buddy, geplant).
 - **Maskottchen:** Bell Buddy ist der Entwurf „Glut“ aus `design/buddy/` (`npm run design`, dann `http://localhost:5190/buddy/index.html`). Sprüche und Häufigkeit: `src/logic/buddy.ts`, Aussehen: `src/figure/buddy.ts`, Auftritte: `src/figure/buddy-act.ts`.
 - **Stack:** React, TypeScript, Vite, Three.js, zustand. Daten nur lokal auf dem Gerät.
 - **Start:** `npm install`, dann `npm run dev` und <http://localhost:5191> öffnen.
