@@ -162,6 +162,7 @@ h1{overflow-wrap:break-word}
 /* Scrolling screens: plan, progress, settings */
 .scroll{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem;align-content:start;
   padding:calc(var(--safe-top) + 1.5rem) .75rem calc(var(--edge) + 5.75rem)}
+.cards{display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem}
 .head{display:flex;align-items:flex-start;justify-content:space-between;gap:.75rem;padding:0 .5rem .25rem}
 .head p{color:var(--ink-2);margin-top:.25rem}
 .footer{position:absolute;left:.75rem;right:.75rem;bottom:var(--edge)}
@@ -312,3 +313,27 @@ main[data-tip=info] [data-tour=info],main[data-tip=reps] [data-tour=reps],main[d
 main [data-tour=info]{--ring-radius:50%}
 @media (max-height:700px){.tip-card .portrait{width:4rem;height:4rem}.tip-card p{font-size:.9375rem}}
 @media (prefers-reduced-motion:reduce){.tour-ring{transition:none}.tour-ring::after{animation:none}}
+
+/* Tablets held upright: the whole screen, a little larger, seen from further away.
+   The ratio instead of the orientation, a keyboard on the screen must not switch the layout. */
+@media (min-width:600px) and (min-height:600px) and (max-aspect-ratio:11/10){
+  :root{font-size:112.5%}
+  .app{width:100%}
+  .panel,.tabs,.footer,.glass.buddy-card{max-width:36rem;margin-inline:auto}
+  .sheet{max-width:38rem;margin-inline:auto}
+  .panel{padding:1.75rem 1.75rem 1.5rem}
+  .panel>p{max-width:46ch}
+  .tags li{left:max(1.25rem,calc(50% - 19rem))}
+  .tags li.right{right:max(1.25rem,calc(50% - 19rem))}
+  .tags li{font-size:1.0625rem}
+  .tags b{font-size:2rem}
+  .top{padding-inline:1.25rem}
+  .scroll{padding-inline:max(1.25rem,calc(50% - 18rem))}
+}
+@media (min-width:800px) and (min-height:600px) and (max-aspect-ratio:11/10){
+  .scroll{padding-inline:max(1.25rem,calc(50% - 27rem))}
+  /* Columns, not a grid: cards of different height leave no holes */
+  .cards{display:block;columns:2;column-gap:.875rem}
+  .cards>*{break-inside:avoid;margin-bottom:.875rem}
+}
+@media (min-width:1000px) and (min-height:600px) and (max-aspect-ratio:11/10){:root{font-size:125%}}

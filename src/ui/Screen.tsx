@@ -18,7 +18,7 @@ export default function Screen({ title, sub, action, footer = <Tabs />, children
           <div><h1>{title}</h1>{sub && <p>{sub}</p>}</div>
           {action}
         </header>
-        {children}
+        <div className="cards">{children}</div>
       </div>
       {footer}
     </main>

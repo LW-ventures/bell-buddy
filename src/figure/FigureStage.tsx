@@ -58,6 +58,11 @@ export default function FigureStage() {
     box.append(canvas);
 
     let raf = 0;
+    // Tablets show everything a little larger, distances in the picture follow the type size
+    let unit = 1;
+    const measure = () => { unit = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16; };
+    measure();
+    addEventListener('resize', measure);
 
     let ratio = Math.min(2, devicePixelRatio), sum = 0, frames = 0;
     let prev = performance.now(), clock = 0, since = 0, turn = 0, lastKey = '';
@@ -106,14 +111,14 @@ export default function FigureStage() {
       }
 
       // Standing figure: head just under the header, legs running on behind the glass
-      let pose: Pose, meta: Meta, top = 58, bottom = h * 0.9;
+      let pose: Pose, meta: Meta, top = 58 * unit, bottom = h * 0.9;
       if (s.kind === 'exercise') {
         meta = moves.meta[s.move];
         pose = moves[s.move](s.hold ?? (clock / moves.meta[s.move].seconds) % 1);
         if (!s.bell) pose = { ...pose, bell: undefined };
         // A tip card takes the upper part, the movement moves down to stay in view
         const tip = stage.card;
-        top = tip?.offsetHeight ? tip.offsetTop + tip.offsetHeight : 78;
+        top = tip?.offsetHeight ? tip.offsetTop + tip.offsetHeight : 78 * unit;
         bottom = Math.max(top + (tip ? 160 : 200), Math.min(h - 8, panelTop + 16));
       } else {
         const goalTurn = s.kind === 'body' ? s.turn : 0;
@@ -156,7 +161,7 @@ export default function FigureStage() {
       // He is never twice on screen: while he stands in a card, the hand is empty
       figure.bell.visible = !!pose.bell && !card;
       if (card) buddy.stop();
-      else buddy.update(Math.min(0.05, dt), 'buddy' in s && s.buddy ? s.buddy : null, { bell: figure.bell, camera, yaw: view.yaw, w, h, edge: panelTop, held: !!pose.bell, calm: still.matches });
+      else buddy.update(Math.min(0.05, dt), 'buddy' in s && s.buddy ? s.buddy : null, { bell: figure.bell, camera, yaw: view.yaw, w, h, unit, edge: panelTop, held: !!pose.bell, calm: still.matches });
       // His words in the panel wait for him, see Spoken.tsx
       const words = stage.panel;
       if (words && buddy.speaking !== words.hasAttribute('data-speaking')) {
@@ -183,7 +188,7 @@ export default function FigureStage() {
       }
     };
     raf = requestAnimationFrame(tick);
-    return () => { cancelAnimationFrame(raf); delete box.dataset.signature; canvas.remove(); };
+    return () => { cancelAnimationFrame(raf); removeEventListener('resize', measure); delete box.dataset.signature; canvas.remove(); };
   }, []);
 
   return (

@@ -4,7 +4,7 @@ import { Buddy, smooth } from './buddy';
 
 /** enter: once a day on the start screen. guide: the same, but he stays for the tour. pause, done: out of the hand. */
 export type Act = 'enter' | 'guide' | 'pause' | 'done';
-export interface Place { bell: THREE.Object3D; camera: THREE.PerspectiveCamera; yaw: number; w: number; h: number; edge: number; /** the figure holds a bell in this picture */ held: boolean; calm: boolean }
+export interface Place { bell: THREE.Object3D; camera: THREE.PerspectiveCamera; yaw: number; w: number; h: number; /** size of the type compared to a phone */ unit: number; edge: number; /** the figure holds a bell in this picture */ held: boolean; calm: boolean }
 
 const DEPTH = 0.45, RADIUS = 34;
 export const ENTER = { run: 1.2, talk: [1.3, 3.1], jump: [3.35, 4] };
@@ -66,10 +66,10 @@ export class BuddyAct {
     });
     this.buddy.update(dt, calm);
 
-    const stand = place.w * (this.act === 'done' ? 0.8 : 0.66), x = stand + (1 - come) * (place.w - stand + RADIUS * 2);
+    const stand = place.w * (this.act === 'done' ? 0.8 : 0.66), x = stand + (1 - come) * (place.w - stand + RADIUS * place.unit * 2);
     const { point: ground, metres } = this.spot(place, x, place.edge - 5);
     const awake = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad(place.yaw));
-    const hold = place.held || this.leaving === null, e = u * u * (3 - 2 * u), size = metres * RADIUS;
+    const hold = place.held || this.leaving === null, e = u * u * (3 - 2 * u), size = metres * RADIUS * place.unit;
     // Without a bell in the next movement he drops behind the panel instead
     const to = hold ? bell.position : ground.clone().add(new THREE.Vector3(0, -4 * size, 0));
     group.position.lerpVectors(ground, to, e); if (hold) group.position.y += 4 * u * (1 - u) * 0.16;
