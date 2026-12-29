@@ -4,6 +4,7 @@ import { Figure, fitCamera, loadFigureData, type Meta, type Pose } from './figur
 import * as moves from './exercises.js';
 import { blend, canBlend } from './blend';
 import { BuddyAct } from './buddy-act';
+import { Portrait } from './portrait';
 import maleUrl from './male.bin?url';
 import femaleUrl from './female.bin?url';
 import { useStore } from '../store/useStore';
@@ -42,7 +43,7 @@ function createEngine() {
       scene.add(shown.figure.group);
     }).catch(() => { if (!shown.figure) shown.failed = true; else shown.asked = shown.kind; });
   };
-  return { renderer, scene, camera, shown, show, buddy };
+  return { renderer, scene, camera, shown, show, buddy, portrait: new Portrait() };
 }
 
 export default function FigureStage() {
@@ -51,7 +52,7 @@ export default function FigureStage() {
 
   useEffect(() => {
     try { engine ??= createEngine(); } catch { setFailed(true); return; }
-    const { renderer, scene, camera, shown, show, buddy } = engine;
+    const { renderer, scene, camera, shown, show, buddy, portrait } = engine;
     const box = host.current!, canvas = renderer.domElement;
     canvas.setAttribute('aria-hidden', 'true');
     box.append(canvas);
@@ -77,8 +78,9 @@ export default function FigureStage() {
       const paused = s.kind === 'exercise' && s.paused;
       const key = `${s.kind}${s.kind === 'exercise' ? s.move : ''}`;
       const panelTop = stage.panel?.offsetTop ?? h;
+      const card = stage.portrait;
       // Idle poses breathe slowly, half the frame rate is plenty and saves battery
-      if ((s.kind === 'body' || s.kind === 'cold') && elapsed < 30 && key === lastKey && !buddy.busy) return;
+      if ((s.kind === 'body' || s.kind === 'cold') && elapsed < 30 && key === lastKey && !buddy.busy && !card) return;
       prev = now;
       // Easing follows the real time, also on a throttled or slow phone; only the movement clock is capped
       const dt = Math.min(0.5, elapsed / 1000);
@@ -88,7 +90,7 @@ export default function FigureStage() {
       const resized = size.x !== w || size.y !== h || renderer.getPixelRatio() !== ratio;
       // A paused or still picture only needs redrawing when something about it changed
       const signature = JSON.stringify(s) + panelTop + kind;
-      if (fixed && !resized && !moving && signature === box.dataset.signature) return;
+      if (fixed && !resized && !moving && !card && signature === box.dataset.signature) return;
       if (resized) { renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); }
       lastKey = key; box.dataset.signature = signature;
       if (!paused && !still.matches) clock += Math.min(0.05, dt);
@@ -148,7 +150,10 @@ export default function FigureStage() {
       figure.setHeat(heat);
       figure.material.uniforms.uTime.value = clock;
       fitCamera(camera, view, w, h, view.top, view.bottom);
-      buddy.update(Math.min(0.05, dt), 'buddy' in s && s.buddy ? s.buddy : null, { bell: figure.bell, camera, yaw: view.yaw, w, h, edge: panelTop, held: !!pose.bell, calm: still.matches });
+      // He is never twice on screen: while he stands in a card, the hand is empty
+      figure.bell.visible = !!pose.bell && !card;
+      if (card) buddy.stop();
+      else buddy.update(Math.min(0.05, dt), 'buddy' in s && s.buddy ? s.buddy : null, { bell: figure.bell, camera, yaw: view.yaw, w, h, edge: panelTop, held: !!pose.bell, calm: still.matches });
       // His words in the panel wait for him, see Spoken.tsx
       const words = stage.panel;
       if (words && buddy.speaking !== words.hasAttribute('data-speaking')) {
@@ -157,6 +162,7 @@ export default function FigureStage() {
         if (buddy.speaking) words.dataset.speaking = first && getComputedStyle(first).opacity === '0' ? 'now' : 'late';
         else delete words.dataset.speaking;
       }
+      if (card) portrait.draw(renderer, card, Math.min(0.05, dt), still.matches);
       renderer.render(scene, camera);
 
       // The figure's warmth in the room: a small copy, blurred by CSS

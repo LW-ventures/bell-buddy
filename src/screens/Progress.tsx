@@ -107,15 +107,17 @@ export default function Progress() {
 
   return (
     <Screen title="Fortschritt" sub={sessions.length ? `${sessions.length} ${sessions.length === 1 ? 'Einheit' : 'Einheiten'} bisher` : 'Füllt sich mit deinem ersten Training'}>
-      <ChartCard title={streak ? `${streak} ${streak === 1 ? 'Woche' : 'Wochen'} in Folge` : 'Deine Serie'} table={sessions.length > 0 && (
-        <table>
-          <thead><tr><th>Tag</th><th>Sätze</th></tr></thead>
-          <tbody>{days.filter((d) => d.sets > 0).reverse().map((d) => <tr key={dayKey(d.date)}><td>{dayLabel(d.date)}</td><td>{d.sets}</td></tr>)}</tbody>
-        </table>
-      )}>
-        {!streak && <p>Eine Woche zählt ab zwei Einheiten.</p>}
-        <Calendar days={days} />
-      </ChartCard>
+      <div data-tour="progress">
+        <ChartCard title={streak ? `${streak} ${streak === 1 ? 'Woche' : 'Wochen'} in Folge` : 'Deine Serie'} table={sessions.length > 0 && (
+          <table>
+            <thead><tr><th>Tag</th><th>Sätze</th></tr></thead>
+            <tbody>{days.filter((d) => d.sets > 0).reverse().map((d) => <tr key={dayKey(d.date)}><td>{dayLabel(d.date)}</td><td>{d.sets}</td></tr>)}</tbody>
+          </table>
+        )}>
+          {!streak && <p>Eine Woche zählt ab zwei Einheiten.</p>}
+          <Calendar days={days} />
+        </ChartCard>
+      </div>
 
       <ChartCard title="Sätze diese Woche">
         <ul className="meters">

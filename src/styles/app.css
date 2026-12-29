@@ -287,3 +287,22 @@ h1{overflow-wrap:break-word}
   .chips{margin-top:.75rem}
   .facts{margin:.75rem 0}
 }
+
+/* Guided tour and tips, see ui/Tour.tsx. Layers: scrim 5, sheet 6, ring 7, card 8 */
+.tour-ring,.tour-dim{position:absolute;z-index:7;pointer-events:none}
+.tour-dim{inset:0;background:rgb(6 2 24/.55)}
+.tour-ring{box-shadow:0 0 0 200vmax rgb(6 2 24/.55);transition:top 260ms var(--ease-out),left 260ms var(--ease-out),width 260ms var(--ease-out),height 260ms var(--ease-out)}
+.tour-ring::after{content:'';position:absolute;inset:0;border:2px solid var(--ember);border-radius:inherit;animation:appear 260ms var(--ease-out)}
+.glass.buddy-card{position:absolute;left:.75rem;right:.75rem;z-index:8;border-radius:1.5rem;padding:.75rem .875rem;display:grid;grid-template-columns:auto 1fr;gap:.25rem .5rem;align-items:center;background:rgb(42 21 88/.92)}
+.buddy-card[data-bare]{grid-template-columns:1fr}
+.buddy-card .portrait{width:5.25rem;height:5.25rem}
+.buddy-card p{font-size:1rem;line-height:1.35;font-weight:520}
+.buddy-card .actions{grid-column:1/-1;display:flex;align-items:center;gap:.5rem}
+.buddy-card .actions small{margin-right:auto;color:var(--ink-2)}
+.buddy-card .actions .plain{width:auto;margin:0;padding:0 .5rem}
+.buddy-card .actions .cta{width:auto;min-height:2.75rem;margin:0;padding:0 1.5rem;font-size:1rem}
+.glass.tip-card{top:calc(env(safe-area-inset-top,0px) + 4.75rem)}
+.tip-card .actions{justify-content:space-between}
+.app:has(.sheet) .tip-card{display:none}
+[data-tip]{outline:2px solid var(--ember);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.tour-ring{transition:none}.tour-ring::after{animation:none}}

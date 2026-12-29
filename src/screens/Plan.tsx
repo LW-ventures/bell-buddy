@@ -133,9 +133,9 @@ export default function Plan() {
       <section className="glass card">
         <h2>Als Nächstes</h2>
         <ul className="rows">
-          {next.slice(0, 4).map((u) => (
+          {next.slice(0, 4).map((u, i) => (
             <li key={dayKey(u.date)}>
-              <button onClick={() => setOpen({ unit: u.unit, date: u.date })}>
+              <button data-tour={i === 0 ? 'next' : undefined} onClick={() => setOpen({ unit: u.unit, date: u.date })}>
                 <span>{UNITS[u.unit].name}<small>{WEEKDAYS[weekday(u.date)]}, {date.format(u.date)}{movedFrom(dayKey(u.date)) && `, verschoben von ${movedFrom(dayKey(u.date))}`}</small></span>
                 <CaretRight aria-hidden="true" />
               </button>
@@ -166,11 +166,13 @@ export default function Plan() {
           <button className="cta" onClick={() => train(open.unit)}>{active ? 'Laufendes Training fortsetzen' : 'Jetzt trainieren'}</button>
           {open.date && (
             <>
-              <h3 className="move-title">Nur dieses Mal verschieben</h3>
-              <div className="chips" role="group" aria-label="Neuer Tag">
-                {freeDays(open.date, ctx, today).map((d) => (
-                  <button key={dayKey(d)} aria-label={`${WEEKDAYS[weekday(d)]}, ${date.format(d)}`} onClick={() => { move(dayKey(open.date!), dayKey(d)); setOpen(null); }}>{WEEKDAYS_SHORT[weekday(d)]} {date.format(d)}</button>
-                ))}
+              <div data-tour="move">
+                <h3 className="move-title">Nur dieses Mal verschieben</h3>
+                <div className="chips" role="group" aria-label="Neuer Tag">
+                  {freeDays(open.date, ctx, today).map((d) => (
+                    <button key={dayKey(d)} aria-label={`${WEEKDAYS[weekday(d)]}, ${date.format(d)}`} onClick={() => { move(dayKey(open.date!), dayKey(d)); setOpen(null); }}>{WEEKDAYS_SHORT[weekday(d)]} {date.format(d)}</button>
+                  ))}
+                </div>
               </div>
               <button className="plain" onClick={() => { move(dayKey(open.date!), null); setOpen(null); }}>Ausfallen lassen</button>
               <p className="note">Exportierte Kalendertermine ändern sich nicht mit.</p>

@@ -8,6 +8,7 @@ import Exercise from './screens/Exercise';
 import Setup from './screens/Setup';
 import Settings from './screens/Settings';
 import Training from './screens/Training';
+import Tour from './ui/Tour';
 import { useStore } from './store/useStore';
 
 // Three.js and the figure load after the interface is on screen
@@ -37,6 +38,7 @@ export default function App() {
       <div className="app">
         <Suspense fallback={null}><FigureStage /></Suspense>
         <Screens />
+        <Tour />
       </div>
     </HashRouter>
   );

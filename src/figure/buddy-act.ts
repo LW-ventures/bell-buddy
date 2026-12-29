@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { Buddy, smooth } from './buddy';
 
-/** enter: once a day on the start screen. pause, done: out of the hand. */
-export type Act = 'enter' | 'pause' | 'done';
+/** enter: once a day on the start screen. guide: the same, but he stays for the tour. pause, done: out of the hand. */
+export type Act = 'enter' | 'guide' | 'pause' | 'done';
 export interface Place { bell: THREE.Object3D; camera: THREE.PerspectiveCamera; yaw: number; w: number; h: number; edge: number; /** the figure holds a bell in this picture */ held: boolean; calm: boolean }
 
 const DEPTH = 0.45, RADIUS = 34;
@@ -24,9 +24,12 @@ export class BuddyAct {
   /** How far the hand gives way under the arriving weight, in metres. */
   get give() { const t = this.t - ENTER.jump[1]; return this.act === 'enter' && t > 0 && t < 1 ? 0.035 * Math.exp(-6 * t) * Math.sin(t * 15) : 0; }
 
+  /** Gone at once, without a jump */
+  stop() { this.act = null; this.buddy.group.visible = false; }
+
   get busy() { return this.buddy.group.visible; }
   /** He has started to speak. */
-  get speaking() { return this.act !== null && this.leaving === null && this.t >= (this.act === 'enter' ? ENTER : OUT).talk[0]; }
+  get speaking() { return this.act !== null && this.leaving === null && this.t >= (this.act === 'enter' || this.act === 'guide' ? ENTER : OUT).talk[0]; }
 
   /** Call after the figure has its pose and the camera its place. Draws him instead of the bell while he is awake. */
   update(dt: number, wish: Act | null, place: Place) {
@@ -34,12 +37,14 @@ export class BuddyAct {
     if (wish && (wish !== this.act || this.leaving !== null)) { this.act = wish; this.t = 0; this.leaving = null; }
     else if (!wish && this.act && this.leaving === null) {
       // Only from the panel is there a way back, everything else just ends
-      if (calm || this.act === 'enter' || this.t < OUT.jump[1]) this.act = null; else this.leaving = 0;
+      if (calm || this.act === 'enter' || this.t < (this.act === 'guide' ? ENTER.run : OUT.jump[1])) this.act = null; else this.leaving = 0;
     }
     if (!this.act) { group.visible = false; return; }
     this.t += dt;
     if (this.leaving !== null) this.leaving += dt;
-    const t = this.t, w = this.buddy.want, enter = this.act === 'enter';
+    const t = this.t, w = this.buddy.want, enter = this.act === 'enter', guide = this.act === 'guide';
+    // Both walk in from the side and greet, only enter goes on into the hand
+    const arrives = enter || guide;
     if ((enter && (calm || t > ENTER.jump[1] + 1)) || (this.leaving !== null && this.leaving >= BACK)) {
       // With enter he stays what he now is, a bell in the hand
       if (this.leaving !== null) this.act = null;
@@ -47,9 +52,9 @@ export class BuddyAct {
     }
 
     // u: 0 = on the panel, 1 = in the hand
-    const u = calm ? 0 : this.leaving !== null ? part(this.leaving, [0, BACK]) : enter ? part(t, ENTER.jump) : 1 - part(t, OUT.jump);
-    const come = enter ? part(t, [0, ENTER.run]) : 1, talk = (enter ? ENTER : OUT).talk, talking = t > talk[0] && t < talk[1];
-    const landed = enter ? 9 : t - OUT.jump[1], cheering = this.act === 'done' && landed > 0.2 && t < OUT.still;
+    const u = calm ? 0 : this.leaving !== null ? part(this.leaving, [0, BACK]) : enter ? part(t, ENTER.jump) : guide ? 0 : 1 - part(t, OUT.jump);
+    const come = arrives ? part(t, [0, ENTER.run]) : 1, talk = (arrives ? ENTER : OUT).talk, talking = t > talk[0] && t < talk[1];
+    const landed = arrives ? 9 : t - OUT.jump[1], cheering = this.act === 'done' && landed > 0.2 && t < OUT.still;
     Object.assign(w, {
       run: come < 1 ? 1 : 0, yaw: come < 1 ? -58 : -8,
       close: u === 0 ? 0 : enter || this.leaving !== null ? smooth(0.1, 0.8, u) : smooth(0.2, 0.9, u),

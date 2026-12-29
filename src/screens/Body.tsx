@@ -5,6 +5,7 @@ import { useScene, type Heat } from '../figure/scene';
 import Tabs from '../ui/Tabs';
 import Spoken from '../ui/Spoken';
 import { buddyOn } from '../logic/buddy';
+import { finaleTitle, introTitle, stepOf } from '../logic/tour';
 import Sheet from '../ui/Sheet';
 import { useCtx } from '../ui/useCtx';
 import { unlockSound } from '../ui/device';
@@ -35,18 +36,21 @@ export default function Body() {
   const profile = useStore((s) => s.profile)!, sessions = useStore((s) => s.sessions), active = useStore((s) => s.active);
   const start = useStore((s) => s.start), move = useStore((s) => s.move), navigate = useNavigate(), ctx = useCtx();
   const [asking, setAsking] = useState(false);
+  const tour = useStore((s) => s.tour), goTour = useStore((s) => s.goTour);
+  // Greeting and farewell of the tour take the place of the usual panel
+  const guiding = tour === 'intro' || tour === 'finale';
   const [turn, setTurn] = useState(0);
   const panel = useRef<HTMLElement>(null);
 
   const today = new Date();
   // The first look at the app each day is Bell Buddy's entrance
-  const [entrance] = useState(() => buddyOn(profile) && !active && useStore.getState().greeted !== dayKey(today));
+  const [entrance] = useState(() => buddyOn(profile) && !active && !useStore.getState().tour && useStore.getState().greeted !== dayKey(today));
   const greet = useStore((s) => s.greet);
   useEffect(() => { if (entrance) greet(dayKey(new Date())); }, [entrance, greet]);
   const { done, planned } = weekSets(ctx, today, active?.sets);
   const ratio = weekHeat(done, planned);
   const heat: Heat = { ...ratio, neutral: 0.6 };
-  useScene({ kind: 'body', heat, turn, buddy: entrance ? 'enter' : undefined }, panel);
+  useScene({ kind: 'body', heat, turn, buddy: guiding && buddyOn(profile) ? 'guide' : entrance && !tour ? 'enter' : undefined }, panel);
 
   const unit = active?.unit ?? nextUnit(ctx, today);
   const trip = tripOn(ctx.trips, today);
@@ -109,22 +113,41 @@ export default function Body() {
       <header className="top">
         <p className="hello">{trip ? 'Ferien' : `Woche ${week}`}</p>
         <div className="header-actions">
-          <button className="glass round" onClick={() => navigate('/settings')} aria-label="Einstellungen"><GearSix aria-hidden="true" /></button>
-          <button className="glass round" onClick={() => setTurn(turn + 180)} aria-label={turn % 360 ? 'Von vorn zeigen' : 'Von hinten zeigen'}><ArrowsClockwise aria-hidden="true" /></button>
+          <button className="glass round" data-tour="settings" onClick={() => navigate('/settings')} aria-label="Einstellungen"><GearSix aria-hidden="true" /></button>
+          <button className="glass round" data-tour="turn" onClick={() => setTurn(turn + 180)} aria-label={turn % 360 ? 'Von vorn zeigen' : 'Von hinten zeigen'}><ArrowsClockwise aria-hidden="true" /></button>
         </div>
       </header>
       <ul className="tags" aria-label="Sätze diese Woche">
-        {labels.map((g) => (
-          <li key={g} className={SPOTS[g].right ? 'right' : undefined} style={{ top: SPOTS[g].top }}><b>{done[g]}/{planned[g]}</b>{MUSCLES[g]}</li>
+        {labels.map((g, i) => (
+          <li key={g} data-tour={i === 0 ? 'sets' : undefined} className={SPOTS[g].right ? 'right' : undefined} style={{ top: SPOTS[g].top }}><b>{done[g]}/{planned[g]}</b>{MUSCLES[g]}</li>
         ))}
       </ul>
       <section className="glass panel above-tabs" ref={panel}>
-        <h1 className="hi">{entrance ? <Spoken text={hello} /> : hello}</h1>
-        <p className="mood">{entrance ? <Spoken text={line} from={hello.split(' ').length} /> : line}</p>
-        <p>{text}</p>
-        {!active && restartHint(ctx.trips, sessions, today) && <p>Nimm heute ruhig ein Gewicht leichter.</p>}
-        <button className="cta" onClick={() => (free && next ? setAsking(true) : go(unit))}>{button}</button>
-        {!active && program.extra && EXTRA_WEEKS.includes(week) && <button className="plain" onClick={() => go(program.extra!)}>Zusatzeinheit {UNITS[program.extra].name}</button>}
+        {guiding ? (
+          <Greeting key={tour} title={tour === 'intro' ? introTitle(profile.name) : finaleTitle(profile.name)} text={stepOf(tour).text} spoken={buddyOn(profile)}>
+            {tour === 'intro' ? (
+              <>
+                <button className="cta" onClick={() => goTour('turn')}>Zeig mal</button>
+                <button className="plain" onClick={() => goTour(null)}>Ich schau mich selbst um</button>
+              </>
+            ) : (
+              <>
+                <p>{UNITS[unit].name}. {amount(unit, week, profile)} in {program.duration}.</p>
+                <button className="cta" onClick={() => (free && next ? setAsking(true) : go(unit))}>{sessions.length ? 'Training starten' : 'Erstes Training starten'}</button>
+                <button className="plain" onClick={() => goTour(null)}>Später</button>
+              </>
+            )}
+          </Greeting>
+        ) : (
+          <>
+          <h1 className="hi">{entrance ? <Spoken text={hello} /> : hello}</h1>
+          <p className="mood">{entrance ? <Spoken text={line} from={hello.split(' ').length} /> : line}</p>
+          <p>{text}</p>
+          {!active && restartHint(ctx.trips, sessions, today) && <p>Nimm heute ruhig ein Gewicht leichter.</p>}
+          <button className="cta" onClick={() => (free && next ? setAsking(true) : go(unit))}>{button}</button>
+          {!active && program.extra && EXTRA_WEEKS.includes(week) && <button className="plain" onClick={() => go(program.extra!)}>Zusatzeinheit {UNITS[program.extra].name}</button>}
+          </>
+        )}
       </section>
       {asking && next && (
         <Sheet title="Heute ist eigentlich frei." onClose={() => setAsking(false)}>
@@ -135,5 +158,15 @@ export default function Body() {
       )}
       <Tabs />
     </main>
+  );
+}
+
+function Greeting({ title, text, spoken, children }: { title: string; text: string; spoken: boolean; children: React.ReactNode }) {
+  return (
+    <>
+      <h1 className="hi">{spoken ? <Spoken text={title} /> : title}</h1>
+      <p>{spoken ? <Spoken text={text} from={title.split(' ').length} /> : text}</p>
+      {children}
+    </>
   );
 }

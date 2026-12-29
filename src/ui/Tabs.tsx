@@ -4,9 +4,9 @@ import { CalendarBlank, ChartBar } from '@phosphor-icons/react';
 import BodyIcon from './BodyIcon';
 
 const tabs = [
-  { to: '/', label: 'Körper', Icon: BodyIcon },
-  { to: '/plan', label: 'Plan', Icon: CalendarBlank },
-  { to: '/progress', label: 'Fortschritt', Icon: ChartBar },
+  { to: '/', label: 'Körper', Icon: BodyIcon, tour: 'tab-home' },
+  { to: '/plan', label: 'Plan', Icon: CalendarBlank, tour: 'tab-plan' },
+  { to: '/progress', label: 'Fortschritt', Icon: ChartBar, tour: 'tab-progress' },
 ];
 
 // Every screen builds its own bar, so the marker's last place is remembered here
@@ -25,8 +25,8 @@ export default function Tabs() {
   return (
     <nav className="glass tabs" aria-label="Bereiche">
       {found >= 0 && <i className="marker" style={{ '--at': at } as CSSProperties} aria-hidden="true" />}
-      {tabs.map(({ to, label, Icon }) => (
-        <NavLink key={to} to={to} end>
+      {tabs.map(({ to, label, Icon, tour }) => (
+        <NavLink key={to} to={to} data-tour={tour} end>
           {({ isActive }) => (<><Icon weight={isActive ? 'fill' : 'regular'} aria-hidden="true" />{label}</>)}
         </NavLink>
       ))}
