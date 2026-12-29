@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import ProgramChoices from '../ui/ProgramChoices';
 import Sheet from '../ui/Sheet';
 import { useStore } from '../store/useStore';
 import { PROGRAMS } from '../program/program';
@@ -14,14 +15,8 @@ export default function ProgramSheet({ onClose }: { onClose: () => void }) {
 
   if (!chosen) return (
     <Sheet title="Wie willst du trainieren?" onClose={onClose}>
-      <div className="chips choices" role="group" aria-label="Plan">
-        {Object.values(PROGRAMS).map((p) => (
-          <button key={p.id} aria-pressed={p.id === profile.program} onClick={() => (p.id === profile.program ? onClose() : setChosen(p.id))}>
-            {p.name}<small>{p.days}, {p.duration}</small>
-          </button>
-        ))}
-      </div>
-      <p>Gewichte und Fortschritt bleiben erhalten.</p>
+      <ProgramChoices value={profile.program} onChoose={(id) => (id === profile.program ? onClose() : setChosen(id))} />
+      <p>Dein Verlauf bleibt erhalten. In den Hüftplänen nutzt die App höchstens 10 kg.</p>
     </Sheet>
   );
 

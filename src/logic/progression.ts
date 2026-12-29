@@ -1,18 +1,29 @@
 import type { Exercise } from '../program/exercises';
+import { PROGRAMS } from '../program/program';
 import type { ExerciseState, Feeling, Profile, Rung } from './types';
 
 export const SETS = 3;
 export type Change = 'up' | 'variant' | 'down' | 'same' | 'stuck';
 
+/** The heaviest kettlebell and the starting weights of a gentle programme, in kg. */
+const GENTLE_MAX = 10;
+const GENTLE_START = { new: 4, experienced: 6 };
+const isGentle = (profile: Profile) => !!PROGRAMS[profile.program].gentle;
+
+/** The kettlebells this person trains with, lightest first. */
+export function bells(profile: Profile): Rung[] {
+  const all = [...profile.kettlebells].sort((a, b) => a - b), light = all.filter((w) => w <= GENTLE_MAX);
+  return (isGentle(profile) ? (light.length ? light : all.slice(0, 1)) : all).map((weight): Rung => ({ weight, tool: 'kettlebell' }));
+}
+
 /** All weights an exercise can move through, lightest first. Dumbbells only continue above the heaviest kettlebell. */
 export function ladder(ex: Exercise, profile: Profile): Rung[] {
   if (ex.load === 'body') return [{ weight: null, tool: 'body' }];
-  const bells = [...profile.kettlebells].sort((a, b) => a - b);
-  const heaviest = bells.length ? bells[bells.length - 1] : 0;
-  const dumbbells = ex.dumbbell ? [...profile.dumbbells].sort((a, b) => a - b).filter((w) => w > heaviest) : [];
+  const own = bells(profile), heaviest = own[own.length - 1]?.weight ?? 0;
+  const dumbbells = ex.dumbbell && !isGentle(profile) ? [...profile.dumbbells].sort((a, b) => a - b).filter((w) => w > heaviest) : [];
   return [
     ...(ex.load === 'optional' ? [{ weight: null, tool: 'body' } as Rung] : []),
-    ...bells.map((weight): Rung => ({ weight, tool: 'kettlebell' })),
+    ...own,
     ...dumbbells.map((weight): Rung => ({ weight, tool: 'dumbbell' })),
   ];
 }
@@ -32,7 +43,8 @@ const fresh = (ex: Exercise, variant: number) => Array<number>(SETS).fill(ex.var
 
 export function startState(ex: Exercise, profile: Profile): ExerciseState {
   const rungs = ladder(ex, profile);
-  const wanted = ex.start ? ex.start[profile.level] : null;
+  const usual = ex.start ? ex.start[profile.level] : null;
+  const wanted = usual !== null && isGentle(profile) ? Math.min(usual, GENTLE_START[profile.level]) : usual;
   const rung = rungs[fit(rungs, wanted)] ?? { weight: null, tool: 'body' as const };
   const variant = startVariant(ex, profile);
   return { ...rung, variant, target: fresh(ex, variant), misses: 0 };

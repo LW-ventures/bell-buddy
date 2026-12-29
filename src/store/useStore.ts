@@ -2,14 +2,14 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { EXERCISES, WARMUP_COUNT, type ExerciseId } from '../program/exercises';
 import { snapState, startState } from '../logic/progression';
-import { programWeek, steps } from '../logic/plan';
+import { nextRound, programWeek, ROUND_REST, roundReps, steps } from '../logic/plan';
 import { finishSession, remaining, type States } from '../logic/session';
 import type { Data } from '../logic/backup';
 import type { ActiveSession, BodyWeight, Feeling, Moves, Profile, Rung, Session, Trip } from '../logic/types';
 import { fillStates, upgrade, VERSION } from '../logic/upgrade';
 import { moveDay, undoMove } from '../logic/moves';
 import { endTrip, saveTrip } from '../logic/trips';
-import { isHoliday, programOf, type UnitId } from '../program/program';
+import { isHoliday, programOf, UNITS, type UnitId } from '../program/program';
 
 interface State {
   profile: Profile | null;
@@ -21,6 +21,8 @@ interface State {
   warm(step: number): void;
   chooseWeight(exercise: ExerciseId, rung: Rung): void;
   logSet(reps: number): void;
+  /** all exercises of the running round at once */
+  logRound(): void;
   restFor(seconds: number | null): void;
   endEarly(): void;
   discard(): void;
@@ -57,11 +59,13 @@ export const useStore = create<State>()(persist((set, get) => ({
   moves: {},
   trips: [],
 
-  saveProfile: (profile) => set(({ exercises }) => ({
+  saveProfile: (profile) => set(({ exercises, sessions }) => ({
     profile,
     exercises: Object.fromEntries(Object.values(EXERCISES).map((ex) => {
       const old = exercises[ex.id];
-      return [ex.id, old ? snapState(old, ex, profile) : startState(ex, profile)];
+      // Never trained: the starting values follow the new answers
+      const trained = sessions.some((s) => s.sets.some((x) => x.exercise === ex.id));
+      return [ex.id, old && trained ? snapState(old, ex, profile) : startState(ex, profile)];
     })),
   })),
 
@@ -83,7 +87,21 @@ export const useStore = create<State>()(persist((set, get) => ({
     set({ active: { ...active, sets, restUntil: step.rest && left.length > 1 ? later(step.rest) : null } });
   },
 
-  undoSet: () => set(running((active) => ({ sets: active.sets.slice(0, -1), restUntil: null, ended: false }))),
+  logRound: () => {
+    const { active, profile, sessions } = get(), round = active && UNITS[active.unit].round;
+    if (!active || !profile || !round) return;
+    const left = remaining(steps(active.unit, active.week, profile), active.sets, active.skipped);
+    if (!left.length) return;
+    const { rung, extra } = nextRound(active.unit, sessions, profile), at = new Date().toISOString();
+    const now = left.filter((s) => s.set === left[0].set).map(({ exercise }) => {
+      const { weight, tool }: Rung = EXERCISES[exercise].load === 'body' ? { weight: null, tool: 'body' } : active.override[exercise] ?? rung;
+      return { exercise, reps: roundReps(round.find(([id]) => id === exercise)![1], extra), weight, tool, variant: 0, at };
+    });
+    set({ active: { ...active, sets: [...active.sets, ...now], restUntil: left.length > now.length ? later(ROUND_REST) : null } });
+  },
+
+  // A round is logged with one tap and goes back with one tap
+  undoSet: () => set(running((active) => ({ sets: active.sets.filter((s, i, all) => (UNITS[active.unit].round ? s.at !== all[all.length - 1].at : i < all.length - 1)), restUntil: null, ended: false }))),
   skip: (exercise) => set(running((active) => ({ skipped: [...(active.skipped ?? []), exercise], restUntil: null }))),
 
   restFor: (seconds) => set(running((active) => ({ restUntil: seconds === null ? null : Math.max(active.restUntil ?? 0, Date.now()) + seconds * 1000 }))),

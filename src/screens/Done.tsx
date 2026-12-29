@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useScene } from '../figure/scene';
 import { useCtx } from '../ui/useCtx';
-import { isHoliday } from '../program/program';
+import { isHoliday, UNITS } from '../program/program';
 import { num } from '../ui/format';
 import { useStore } from '../store/useStore';
 import { allWarm, GROUPS, movedKg, newBests, trainingMinutes, weekHeat, weekSets } from '../logic/stats';
@@ -26,7 +26,7 @@ export default function Done({ active, planned: total, onLeave }: { active: Acti
 
   const sum = (r: Record<string, number>) => GROUPS.reduce((n, g) => n + r[g], 0);
   const full = allWarm(after.done, after.planned);
-  const minutes = trainingMinutes(active.startedAt, active.sets);
+  const minutes = trainingMinutes(active.startedAt, active.sets, !!UNITS[active.unit].round);
   const answer = (feeling: Feeling) => { onLeave(); finish(feeling); navigate('/'); };
 
   return (
@@ -44,7 +44,7 @@ export default function Done({ active, planned: total, onLeave }: { active: Acti
         <div className="feel" role="group" aria-labelledby="ask">
           {ANSWERS.map(([value, label]) => <button key={value} className="soft" onClick={() => answer(value)}>{label}</button>)}
         </div>
-        {active.sets.length > 0 && <button className="plain" onClick={undo}>Letzten Satz zurücknehmen</button>}
+        {active.sets.length > 0 && <button className="plain" onClick={undo}>{UNITS[active.unit].round ? 'Letzte Runde zurücknehmen' : 'Letzten Satz zurücknehmen'}</button>}
       </section>
     </main>
   );

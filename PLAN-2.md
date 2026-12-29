@@ -248,3 +248,11 @@ Eine Sicherung aus der Zeit vor Phase 7 aufheben und nach jeder Phase einspielen
 - Schwung und Einrasten des Zahlenrads auf iPhone und Android. Am Rechner nur mit Maus, Tasten und nachgestelltem Scrollen geprüft.
 - Die neuen Posen und Übungstexte sind nach Lehrbuch gebaut, von keinem Trainer geprüft.
 - Tastatur über dem Namensfeld auf dem iPhone.
+
+## Nachtrag: Sparta und die Hüftpläne
+
+**Sparta** (2 bis 3 Tage, rund 30 Minuten). „King Leonidas" ist ein Rundentraining: 5 Runden aus 9 Übungen mit einer Kettlebell, 150 Sekunden Pause nach jeder Runde. „Phalanx" ergänzt, was darin fehlt: Klimmzüge, Drücken über Kopf, Beine einzeln, seitlicher Rumpf. Die Runde hat eine eigene Steigerung (`nextRound`): erst bis zu 3 Wiederholungen mehr, dann die nächste Kettlebell. Sie ändert die Gewichte der Einzelübungen nicht.
+
+**Standfest** (nur Hüfte) und **Rundum standfest** (je Einheit ein Paar Hüfte, ein Paar ganzer Körper), 2 bis 3 Tage, gut 20 Minuten. `gentle: true` heißt: Start mit 4 oder 6 kg, höchstens 10 kg, keine Kurzhanteln, Aufwärmen ohne Liegestütze, eigene Ferieneinheiten.
+
+Auswahl der Hüftübungen nach Messungen der Muskelaktivität: Becken heben, Bein heben in Seitlage, Seitstütz, einbeinige Brücke, seitlicher Step-up, Gewicht auf der Gegenseite des Standbeins. Die „Muschel" fehlt bewusst, sie aktiviert den mittleren Gesäßmuskel kaum. Quellen: PMC7727410, PMC4595911, PubMed 30747561, PMC4640053. Die Studien messen meist gesunde Menschen und Aktivität, nicht den Erfolg eines Programms.

@@ -137,6 +137,14 @@ h1{overflow-wrap:break-word}
 .chips button[aria-pressed=true]{background:var(--white-hot);color:var(--on-hot);box-shadow:none}
 .chips.choices{display:grid}
 .chips.choices button{border-radius:1.25rem;text-align:left;padding:.875rem 1.125rem}
+.program-group{margin-top:1.125rem}
+.program-group h2{font-size:1rem;font-weight:560;color:var(--ink-2)}
+.program-group .chips{margin-top:.5rem}
+.round-list{display:grid;grid-template-columns:1fr 1fr;gap:.125rem .5rem;margin-top:.625rem}
+.round-list button{display:flex;align-items:center;gap:.625rem;width:100%;min-height:2.75rem;padding:.125rem .625rem;border-radius:.875rem;text-align:left;line-height:1.15;font-size:1rem}
+.round-list button[aria-pressed=true]{background:rgb(255 243 201/.16)}
+.round-list b{min-width:1.5rem;font-size:1.1875rem;font-variant-numeric:tabular-nums}
+.round-list small{display:block;font-size:.8125rem;color:var(--ink-2)}
 .chips.choices small{display:block;font-size:.875rem;font-weight:400;opacity:.85}
 .card{border-radius:1.625rem;padding:1.125rem 1.125rem 1.25rem;
   background:linear-gradient(180deg,rgb(255 240 225/.1),rgb(255 240 225/.02) 30%),rgb(20 7 50/.7)}
@@ -264,6 +272,8 @@ h1{overflow-wrap:break-word}
   .panel{padding:1rem 1rem .875rem}
   h1,.panel .hi{font-size:1.625rem}
   .panel .mood{font-size:1rem}
+  .round-list{margin-top:.375rem}
+  .round-list button{min-height:2.375rem}
   .reps{margin-top:.25rem}
   .clock{font-size:4rem}
   .reps .dial{--size:4rem}

@@ -10,7 +10,7 @@ import { useStore } from '../store/useStore';
 import { EXERCISES, MUSCLES, type MuscleGroup } from '../program/exercises';
 import { EXTRA_WEEKS, PROGRAMS, programOf, UNITS, type UnitId } from '../program/program';
 import { WEEKDAYS, weekday, dayKey } from '../logic/dates';
-import { programWeek, steps } from '../logic/plan';
+import { amount, programWeek, steps } from '../logic/plan';
 import { isTrainingDay, nextUnit, programOn, trainedOn, upcoming } from '../logic/schedule';
 import { restartHint, tripOn } from '../logic/trips';
 import { greeting, type Situation } from '../logic/greeting';
@@ -20,14 +20,14 @@ import { allWarm, shownGroups, weekHeat, weekSets } from '../logic/stats';
 
 const until = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
 const COLD_TEXT: Record<MuscleGroup, string> = {
-  shoulders: 'Deine Schultern sind', chest: 'Deine Brust ist', back: 'Dein Rücken ist', arms: 'Deine Arme sind', core: 'Dein Rumpf ist', legs: 'Deine Beine sind',
+  shoulders: 'Deine Schultern sind', chest: 'Deine Brust ist', back: 'Dein Rücken ist', arms: 'Deine Arme sind', core: 'Dein Rumpf ist', hips: 'Deine Hüfte ist', legs: 'Deine Beine sind',
 };
 // Where each label floats, so that no two ever collide
 const SPOTS: Record<MuscleGroup, { top: string; right?: boolean }> = {
   shoulders: { top: '16%', right: true }, arms: { top: '32%', right: true },
-  chest: { top: '18%' }, back: { top: '27%' }, core: { top: '36%' }, legs: { top: '45%' },
+  chest: { top: '18%' }, back: { top: '27%' }, core: { top: '36%' }, hips: { top: '44%', right: true }, legs: { top: '45%' },
 };
-const PRIORITY: MuscleGroup[] = ['arms', 'back', 'chest', 'shoulders', 'legs', 'core'];
+const PRIORITY: MuscleGroup[] = ['arms', 'back', 'chest', 'shoulders', 'hips', 'legs', 'core'];
 
 export default function Body() {
   const profile = useStore((s) => s.profile)!, sessions = useStore((s) => s.sessions), active = useStore((s) => s.active);
@@ -55,7 +55,7 @@ export default function Body() {
   const inUnit = new Set(steps(unit, week, profile).map((s) => EXERCISES[s.exercise].muscle));
   const coldest = byCold.find((g) => inUnit.has(g) && ratio[g] < 1) ?? byCold[0];
   const warmest = [...byCold].sort((a, b) => ratio[b] - ratio[a])[0];
-  const labels = [...new Set([warmest, byCold[0], byCold[1]])].filter((g) => g && shown.includes(g));
+  const labels = [...new Set([warmest, byCold[0], byCold[1]])].filter((g) => planned[g] > 0);
 
   // Ten days without training, but not on holiday, is worth a word of its own
   const last = sessions[sessions.length - 1];
@@ -81,7 +81,7 @@ export default function Body() {
   } else if (isTrainingDay(today, ctx)) {
     situation = trip ? 'holiday' : sessions.length === 0 ? 'first' : away ? 'comeback' : 'training';
     if (situation === 'training') extra = `${COLD_TEXT[coldest]} noch ${ratio[coldest] === 0 ? 'kalt' : 'nicht warm'}.`;
-    text = `Heute: ${UNITS[unit].name}. ${steps(unit, week, profile).length} Sätze in ${program.duration}.`;
+    text = `Heute: ${UNITS[unit].name}. ${amount(unit, week, profile)} in ${program.duration}.`;
   } else {
     situation = 'rest';
     text = nextText;

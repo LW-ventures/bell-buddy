@@ -108,6 +108,8 @@ Gitterlinien `rgb(255 240 225 / .16)`, durchgezogen. Antippen zeigt Wert und Dat
 5. **Fortschritt**: Karten in der Reihenfolge der Tabelle oben.
 6. **Einrichtung und Einstellungen**: Schritt für Schritt, jeweils eine Frage pro Bildschirm. Die Figur steht kalt dahinter.
 
+Rundentraining: Eine Runde steht als zweispaltige Liste im Feld, die Figur geht sie der Reihe nach durch, Antippen hält eine Übung fest. Ein Tipp auf „Runde fertig“ erfasst alle Übungen.
+
 In den Ferien steht oben „Ferien“ statt der Woche, bei Pause „Pause bis …“ mit „Trotzdem trainieren“.
 
 ## Verboten

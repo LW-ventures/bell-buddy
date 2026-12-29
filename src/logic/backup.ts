@@ -1,5 +1,5 @@
 // Backup file: everything the app knows, as readable JSON. A file from elsewhere is checked before it replaces anything.
-import { UNITS } from '../program/program';
+import { PROGRAMS, UNITS } from '../program/program';
 import { EXERCISES } from '../program/exercises';
 import type { States } from './session';
 import type { BodyWeight, Moves, Profile, Session, Trip } from './types';
@@ -25,7 +25,7 @@ const isMoves = (m: unknown) => isObject(m) && Object.entries(m).every(([from, t
 const isTrip = (t: unknown) => isObject(t) && isDay(t.from) && isDay(t.to) && (t.mode === 'same' || t.mode === 'short' || t.mode === 'off') && isWeekdays(t.days);
 
 const isProfile = (p: unknown) =>
-  isObject(p) && typeof p.name === 'string' && (p.figure === 'male' || p.figure === 'female') && (p.program === 'aufbau' || p.program === 'kurz') && (p.level === 'new' || p.level === 'experienced') && isNumber(p.pushups) && isNumber(p.pullups) && typeof p.hasBar === 'boolean' &&
+  isObject(p) && typeof p.name === 'string' && (p.figure === 'male' || p.figure === 'female') && Object.hasOwn(PROGRAMS, p.program as string) && (p.level === 'new' || p.level === 'experienced') && isNumber(p.pushups) && isNumber(p.pullups) && typeof p.hasBar === 'boolean' &&
   numbers(p.kettlebells) && numbers(p.dumbbells) && numbers(p.trainingDays) && numbers(p.sportDays) && isNumber(p.restShort) && isNumber(p.restLong) && typeof p.sound === 'boolean';
 
 const isState = ([id, s]: [string, unknown]) =>

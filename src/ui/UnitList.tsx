@@ -1,14 +1,34 @@
 import { Link } from 'react-router-dom';
 import { CaretRight } from '@phosphor-icons/react';
 import { EXERCISES } from '../program/exercises';
-import type { UnitId } from '../program/program';
-import { setsPerExercise, unitPairs } from '../logic/plan';
+import { UNITS, type UnitId } from '../program/program';
+import { nextRound, roundReps, setsPerExercise, unitPairs } from '../logic/plan';
 import { useStore } from '../store/useStore';
-import { rungLabel } from './format';
+import { kg, rungLabel } from './format';
 
 /** The exercises of a unit with what is suggested right now. Each one opens its explanation. */
 export default function UnitList({ unit, week }: { unit: UnitId; week: number }) {
-  const profile = useStore((s) => s.profile)!, states = useStore((s) => s.exercises);
+  const profile = useStore((s) => s.profile)!, states = useStore((s) => s.exercises), sessions = useStore((s) => s.sessions);
+  const round = UNITS[unit].round;
+  if (round) {
+    const { rung, extra } = nextRound(unit, sessions, profile);
+    return (
+      <>
+        <p>{setsPerExercise(unit, week)} Runden mit {kg(rung.weight)}. Innerhalb einer Runde ohne Pause, danach etwa zweieinhalb Minuten.</p>
+        <ul className="rows">
+          {round.map(([id, reps]) => (
+            <li key={id}>
+              <Link to={`/exercise/${id}`}>
+                <span>{EXERCISES[id].name}</span>
+                <b>{roundReps(reps, extra)}{EXERCISES[id].perSide && ' je Seite'}</b>
+                <CaretRight aria-hidden="true" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </>
+    );
+  }
   return (
     <ul className="rows">
       {unitPairs(unit, profile).flat().map((id) => {

@@ -74,7 +74,7 @@ export class Figure {
     for (const m of this.props.children) m.geometry.dispose();
   }
 
-  setHeat(h) { GROUPS.forEach((g, i) => { this.material.uniforms.uHeat.value[i] = h[g] ?? 0.62; }); }
+  setHeat(h) { GROUPS.forEach((g, i) => { this.material.uniforms.uHeat.value[i] = h[g] ?? 0.62; }); this.material.uniforms.uHips.value = h.hips ?? h.legs ?? 0.62; }
 
   world(name) { return this.bones[name].getWorldPosition(V()).applyMatrix4(this.inv); }
 
@@ -104,7 +104,7 @@ export class Figure {
   /**
    * Pose in figure space (metres). Every field is optional.
    * hips: {p:[x,y,z], pitch, yaw, roll}  spine/chest/head: {pitch, yaw, roll} relative, degrees
-   * feet: {L|R: {p:[x,y,z] ankle, pitch, yaw, knee:[x,y,z] direction}}
+   * feet: {L|R: {p:[x,y,z] ankle, pitch, yaw, roll, knee:[x,y,z] direction}}
    * hands: {L|R: {p:[x,y,z] centre of the fist, elbow:[x,y,z] direction, palm:[x,y,z] direction the grip axis points to}}
    * props: [{type: 'bar'|'box', p:[x,y,z], size:[w,h,d]}] equipment that stays cold
    * bell: {p, dir (from grip to body), axis (along the handle), size}
@@ -123,7 +123,7 @@ export class Figure {
       const m = s === 'L' ? 1 : -1, foot = k.feet?.[s] ?? { p: [0.125 * m, 0.085, -0.018] };
       const thighDir = this.rest['shin' + s].clone().sub(this.rest['thigh' + s]).normalize(), shinDir = this.rest['foot' + s].clone().sub(this.rest['shin' + s]).normalize();
       this.limb('thigh' + s, 'shin' + s, this.len.thigh, this.len.shin, thighDir, shinDir, V(...foot.p), V(...(foot.knee ?? [0.12 * m, 0, 1])), false);
-      this.orient('foot' + s, eul({ pitch: foot.pitch ?? 0, yaw: (foot.yaw ?? 8) * m }));
+      this.orient('foot' + s, eul({ pitch: foot.pitch ?? 0, yaw: (foot.yaw ?? 8) * m, roll: foot.roll ?? 0 }));
       const hand = k.hands?.[s] ?? { p: [0.3 * m, 0.83, 0.03], elbow: [0.4 * m, 0, -1] };
       const r = this.limb('upperArm' + s, 'foreArm' + s, this.len.upperArm, this.len.foreArm, this.armDir[s], this.armDir[s], V(...hand.p), V(...hand.elbow), true);
       if (hand.palm) { const ax = hand.along ? V(...hand.along).normalize() : r.axis; this.orient('hand' + s, frame(this.armDir[s], V(0, 0, 1), ax, V(...hand.palm))); }

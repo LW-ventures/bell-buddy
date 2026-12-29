@@ -3,7 +3,7 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft } from '@phosphor-icons/react';
 import { useScene, type Heat } from '../figure/scene';
 import { useStore } from '../store/useStore';
-import { EXERCISES, MUSCLES, type ExerciseId } from '../program/exercises';
+import { EXERCISES, MUSCLES, warms, type ExerciseId } from '../program/exercises';
 import { GROUPS } from '../logic/stats';
 import { rungLabel } from '../ui/format';
 
@@ -17,7 +17,7 @@ export default function Exercise() {
   const state = ex && states[ex.id];
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const heat = { ...Object.fromEntries(GROUPS.map((g) => [g, ex?.muscle === g ? 0.95 : ex?.warm.includes(g) ? 0.68 : 0.22])), neutral: 0.5 } as Heat;
+  const heat = { ...Object.fromEntries(GROUPS.map((g) => [g, ex?.muscle === g ? 0.95 : ex && warms(ex, g) ? 0.68 : 0.22])), neutral: 0.5 } as Heat;
   const variant = ex && state ? ex.variants[state.variant] : null;
   useScene(variant ? { kind: 'exercise', move: variant.move, heat, bell: state!.weight !== null, paused: false, hold: still ? (atEnd ? 0.46 : 0) : undefined } : { kind: 'cold' }, panel);
 

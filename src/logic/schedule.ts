@@ -39,7 +39,9 @@ export function isTrainingDay(date: Date, { profile, moves, trips }: Ctx): boole
 /** Which programme a day belongs to. Training during a pause is always the short one. */
 export function programOn(date: Date, { profile, trips }: Ctx): Program {
   const trip = tripOn(trips, date);
-  return trip ? HOLIDAY[trip.mode === 'same' ? 'same' : 'short'] : PROGRAMS[profile.program];
+  const program = PROGRAMS[profile.program], same = trip?.mode === 'same';
+  if (!trip) return program;
+  return program.gentle ? HOLIDAY[same ? 'hipSame' : 'hipShort'] : HOLIDAY[same ? 'same' : 'short'];
 }
 
 // Nobody is planned further ahead than this, and the search always ends

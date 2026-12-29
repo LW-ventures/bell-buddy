@@ -14,12 +14,12 @@ vec3 ramp(float t){
 /** Thermal camera look. uHeat holds one value per muscle group, 0 = cold, 1 = week's target reached. */
 export function heatMaterial() {
   return new THREE.ShaderMaterial({
-    uniforms: { uHeat: { value: new Float32Array(7) }, uTime: { value: 0 } },
+    uniforms: { uHeat: { value: new Float32Array(7) }, uHips: { value: 0 }, uTime: { value: 0 } },
     vertexShader: `
       #include <common>
       #include <skinning_pars_vertex>
       attribute vec4 heatA; attribute vec4 heatB;
-      uniform float uHeat[7];
+      uniform float uHeat[7], uHips;
       varying float vHeat, vAo; varying vec3 vN, vV, vP;
       void main(){
         #include <skinbase_vertex>
@@ -28,7 +28,9 @@ export function heatMaterial() {
         #include <begin_vertex>
         #include <skinning_vertex>
         vec4 mv = modelViewMatrix * vec4(transformed, 1.);
-        vHeat = heatA.x*uHeat[0] + heatA.y*uHeat[1] + heatA.z*uHeat[2] + heatA.w*uHeat[3] + heatB.x*uHeat[4] + heatB.y*uHeat[5] + heatB.z*uHeat[6];
+        // The hips are the upper end of the legs in the resting figure
+        float hip = smoothstep(.74, .95, position.y);
+        vHeat = heatA.x*uHeat[0] + heatA.y*uHeat[1] + heatA.z*uHeat[2] + heatA.w*uHeat[3] + heatB.x*uHeat[4] + heatB.y*mix(uHeat[5], uHips, hip) + heatB.z*uHeat[6];
         vAo = heatB.w; vN = normalMatrix * objectNormal; vV = -mv.xyz; vP = position;
         gl_Position = projectionMatrix * mv;
       }`,

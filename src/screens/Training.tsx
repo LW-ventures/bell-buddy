@@ -9,9 +9,10 @@ import { beep, unlockSound, useWakeLock } from '../ui/device';
 import { kg, num, rungLabel } from '../ui/format';
 import Sheet from '../ui/Sheet';
 import { useStore } from '../store/useStore';
-import { EXERCISES, WARMUP, type Exercise } from '../program/exercises';
-import { steps, type Step } from '../logic/plan';
-import { ladder, missingWeight } from '../logic/progression';
+import { EXERCISES, WARMUP, warmupFor, warms, type Exercise, type ExerciseId } from '../program/exercises';
+import { programOf, UNITS } from '../program/program';
+import { nextRound, roundReps, steps, type Step } from '../logic/plan';
+import { bells, ladder, missingWeight } from '../logic/progression';
 import { remaining } from '../logic/session';
 import { GROUPS } from '../logic/stats';
 import type { ActiveSession, Rung } from '../logic/types';
@@ -39,7 +40,7 @@ function useCountdown(until: number | null, onEnd: () => void) {
 }
 
 function exerciseHeat(ex: Exercise, share: number): Heat {
-  const value = (g: string) => (ex.warm.includes(g as never) ? 0.45 + 0.45 * share + (g === ex.muscle ? 0.08 : 0) : 0.18);
+  const value = (g: string) => (warms(ex, g as never) ? 0.45 + 0.45 * share + (g === ex.muscle ? 0.08 : 0) : 0.18);
   return { ...Object.fromEntries(GROUPS.map((g) => [g, value(g)])), neutral: 0.5 } as Heat;
 }
 
@@ -65,7 +66,7 @@ const REPS = Array.from({ length: 61 }, (_, i) => i);
 
 function Warmup({ active, paused }: { active: ActiveSession; paused: boolean }) {
   const warm = useStore((s) => s.warm), sound = useStore((s) => s.profile!.sound);
-  const item = WARMUP[active.warmup];
+  const item = warmupFor(programOf(active.unit).gentle)[active.warmup];
   const panel = useRef<HTMLElement>(null);
 
   useEffect(() => { if (active.warmupUntil === null) warm(active.warmup); }, [active.warmup, active.warmupUntil, warm]);
@@ -161,6 +162,72 @@ function Work({ active, planned, step, paused }: { active: ActiveSession; planne
   );
 }
 
+const LOOK = 6000;
+
+/** One round of a complex: all exercises at a glance, done with a single tap because the bell stays in the hands. */
+function Round({ active, step, now, shown, onShow, paused }: { active: ActiveSession; step: Step; now: Step[]; shown: ExerciseId; onShow: (id: ExerciseId) => void; paused: boolean }) {
+  const profile = useStore((s) => s.profile)!, sessions = useStore((s) => s.sessions);
+  const logRound = useStore((s) => s.logRound), undo = useStore((s) => s.undoSet), restFor = useStore((s) => s.restFor), choose = useStore((s) => s.chooseWeight);
+  const [choosing, setChoosing] = useState(false), [picked, setPicked] = useState(false), [flash, setFlash] = useState(0);
+  const panel = useRef<HTMLElement>(null);
+  const resting = active.restUntil !== null, still = reducedMotion();
+  const left = useCountdown(active.restUntil, () => { if (profile.sound) beep(); navigator.vibrate?.(12); setFlash((n) => n + 1); restFor(null); });
+  const plan = nextRound(active.unit, sessions, profile), base = new Map(UNITS[active.unit].round);
+  const loaded = now.filter((s) => EXERCISES[s.exercise].load !== 'body');
+  const rung = (loaded[0] && active.override[loaded[0].exercise]) ?? plan.rung, rungs = bells(profile);
+  const ex = EXERCISES[shown], title = `Runde ${step.set} von ${step.of}`;
+  const toggle = useMovement(ex.variants[0].move, exerciseHeat(ex, (step.set - 1) / step.of), ex.load !== 'body', paused || choosing, panel);
+
+  // The figure walks through the round until an exercise is picked by hand
+  useEffect(() => {
+    if (picked || paused || choosing || still) return;
+    const id = setTimeout(() => onShow(now[(now.findIndex((s) => s.exercise === shown) + 1) % now.length].exercise), LOOK);
+    return () => clearTimeout(id);
+  });
+
+  return (
+    <>
+      {toggle}
+      {flash > 0 && <div className="flash" key={flash} aria-hidden="true" />}
+      <p className="fallback">{ex.name}</p>
+      <section className="glass panel" ref={panel}>
+        {resting ? (
+          <>
+            <div className="row"><div><h1>Pause</h1><p className="sub">Gleich: {title}</p></div><p className="set">{kg(rung.weight)}</p></div>
+            <p className="clock" role="timer">{left}</p>
+            <div className="pair">
+              <button className="soft" onClick={() => restFor(30)}>+30 Sekunden</button>
+              <button className="cta" style={{ marginTop: 0 }} onClick={() => { unlockSound(); restFor(null); }}>Weiter</button>
+            </div>
+            <button className="plain" onClick={undo}>Letzte Runde zurücknehmen</button>
+          </>
+        ) : (
+          <>
+            <div className="row">
+              <div><h1>{title}</h1><p className="sub">Alles nacheinander, ohne Pause</p></div>
+              {rungs.length > 1 ? <button className="set" onClick={() => setChoosing(true)} aria-label={`${kg(rung.weight)}. Gewicht ändern`}><u>{kg(rung.weight)}</u></button> : <p className="set">{kg(rung.weight)}</p>}
+            </div>
+            <ol className="round-list">
+              {now.map(({ exercise: id }) => (
+                <li key={id}><button aria-pressed={id === shown} onClick={() => { setPicked(true); onShow(id); }}><b>{roundReps(base.get(id)!, plan.extra)}</b><span>{EXERCISES[id].short ?? EXERCISES[id].name}{EXERCISES[id].perSide && <small>je Seite</small>}</span></button></li>
+              ))}
+            </ol>
+            <button className="cta" onClick={() => { unlockSound(); navigator.vibrate?.(12); logRound(); }}>Runde fertig</button>
+          </>
+        )}
+      </section>
+      {choosing && (
+        <Sheet title="Gewicht für alle Runden" onClose={() => setChoosing(false)}>
+          <p>Nimm eins, mit dem auch Curls und Pullover sauber gehen.</p>
+          <div className="chips" role="group" aria-label="Gewicht">
+            {rungs.map((r) => <button key={r.weight} aria-pressed={r.weight === rung.weight} onClick={() => { loaded.forEach((s) => choose(s.exercise, r)); setChoosing(false); }}>{rungLabel(r)}</button>)}
+          </div>
+        </Sheet>
+      )}
+    </>
+  );
+}
+
 export default function Training() {
   const profile = useStore((s) => s.profile)!, active = useStore((s) => s.active);
   const states = useStore((s) => s.exercises);
@@ -170,6 +237,7 @@ export default function Training() {
   const [sheet, setSheet] = useState<'info' | 'quit' | null>(null);
   // Keeps the done screen alive after the session has moved into the history
   const [leaving, setLeaving] = useState(false);
+  const [look, setLook] = useState<ExerciseId | null>(null);
   useWakeLock();
 
   if (!active) return leaving ? null : <Navigate to="/" replace />;
@@ -179,8 +247,9 @@ export default function Training() {
   if (active.ended || !left.length) return <Done active={active} planned={planned.length} onLeave={() => setLeaving(true)} />;
 
   const warming = active.warmup < WARMUP.length;
-  const ex = EXERCISES[left[0].exercise];
-  const state = states[ex.id]!, hint = ex.variants[state.variant].hint;
+  const isRound = !!UNITS[active.unit].round, now = isRound ? left.filter((s) => s.set === left[0].set) : [];
+  const ex = EXERCISES[now.find((s) => s.exercise === look)?.exercise ?? left[0].exercise];
+  const state = states[ex.id]!, hint = isRound ? undefined : ex.variants[state.variant].hint;
   const open = (which: 'info' | 'quit') => setSheet(which);
   const close = () => setSheet(null);
   const leaveOut = () => {
@@ -195,8 +264,8 @@ export default function Training() {
     <>
       <main>
         {/* Stays mounted over all exercises, so that the line can travel */}
-        <Header total={total} done={warming ? 0 : active.sets.length} onClose={() => open('quit')} onInfo={warming ? undefined : () => open('info')} />
-        {warming ? <Warmup key={active.warmup} {...props} /> : <Work key={ex.id} {...props} planned={planned} step={left[0]} />}
+        <Header total={isRound ? left[0].of : total} done={warming ? 0 : isRound ? left[0].set - 1 : active.sets.length} onClose={() => open('quit')} onInfo={warming ? undefined : () => open('info')} />
+        {warming ? <Warmup key={active.warmup} {...props} /> : isRound ? <Round key={active.unit} {...props} step={left[0]} now={now} shown={ex.id} onShow={setLook} /> : <Work key={ex.id} {...props} planned={planned} step={left[0]} />}
       </main>
       {sheet === 'info' && (
         <Sheet title={ex.name} onClose={close}>
@@ -205,7 +274,7 @@ export default function Training() {
           <h3>Häufiger Fehler</h3>
           <p>{ex.mistake}</p>
           <h3>Wie schwer</h3>
-          <p>Hör auf, wenn noch 1 bis 3 saubere Wiederholungen gingen.{ex.perSide && ' Die schwächere Seite bestimmt die Zahl.'}</p>
+          <p>{isRound ? 'Alle Wiederholungen sollen sauber gehen, auch in der letzten Runde.' : 'Hör auf, wenn noch 1 bis 3 saubere Wiederholungen gingen.'}{ex.perSide && ' Die schwächere Seite bestimmt die Zahl.'}</p>
           <button className="soft" onClick={close}>Verstanden</button>
           <button className="plain" onClick={leaveOut}>Diese Übung heute auslassen</button>
         </Sheet>
@@ -216,7 +285,7 @@ export default function Training() {
           <button className="cta" onClick={close}>Weitermachen</button>
           {active.sets.length > 0 && <button className="soft" onClick={() => { close(); endEarly(); }}>Speichern und beenden</button>}
           <button className="soft" onClick={() => navigate('/')}>Später weitermachen</button>
-          {active.sets.length > 0 && <button className="soft" onClick={() => { close(); undo(); }}>Letzten Satz zurücknehmen</button>}
+          {active.sets.length > 0 && <button className="soft" onClick={() => { close(); undo(); }}>{isRound ? 'Letzte Runde zurücknehmen' : 'Letzten Satz zurücknehmen'}</button>}
           <HoldButton label="Verwerfen" onConfirm={() => { discard(); navigate('/'); }} />
         </Sheet>
       )}

@@ -267,13 +267,126 @@ export const dips = (t) => {
   };
 };
 
+// Movements of the round and of the hip programme. One-legged ones stand on the left leg.
+const lerp3 = (a, b, u) => a.map((v, i) => mix(v, b[i], u));
+const standing = { p: [0.1, 0.085, 0], yaw: 4, knee: [0.05, 0, 1] };
+
+/** Clean: from between the legs close to the body into the rack. Ends where the press begins. */
+export const clean = (t) => {
+  const u = rep(t, 0.4, 0.12), hinge = Math.pow(1 - u, 1.4), pitch = 54 * hinge, y = mix(0.955, 0.84, hinge);
+  const a = lerp3([-0.06, 0.6, 0.02], [-0.3, 0.98, 0.42], u), b = lerp3([-0.3, 0.98, 0.42], [-0.235, 1.4, 0.12], u), p = lerp3(a, b, u);
+  return {
+    hips: { p: [0, y, -0.2 * hinge], pitch }, neck: { pitch: -16 * hinge }, head: { pitch: -12 * hinge }, clav: { L: {}, R: { forward: 12 * hinge } },
+    feet: both((m) => ({ p: [0.22 * m, 0.085, 0], yaw: 14, knee: [0.32 * m, 0, 1] })),
+    hands: { L: { p: [mix(0.36, 0.42, hinge), mix(0.875, 0.72, hinge), mix(0.04, 0.0, hinge)], elbow: [0.6, 0, -1] }, R: { p, elbow: [-0.35, mix(-0.4, -1, u), mix(-0.8, 0.1, u)], palm: lerp3([-1, 0, 0.1], [-0.7, 0, 0.7], u) } },
+    bell: { p, dir: lerp3([0, -0.8, -0.5], [-0.55, -0.62, -0.35], u), axis: lerp3([-1, 0, 0.1], [-0.7, 0, 0.7], u) },
+  };
+};
+
+/** Pullover on the floor: long arms from above the chest to behind the head. */
+export const pullover = (t) => {
+  const u = rep(t, 0.45, 0.06), a = mix(-6, 72, u) * deg, r = mix(0.57, 0.59, u), p = [0, 0.15 + Math.cos(a) * r, -0.47 - Math.sin(a) * r];
+  return {
+    hips: { p: [0, 0.12, 0], pitch: -90 }, neck: { pitch: 6 }, clav: both(() => ({ up: 24 * u })), feet: supineFeet(0.44),
+    hands: both((m) => ({ p: [0.045 * m, p[1], p[2]], elbow: [m, mix(-0.2, 0.6, u), mix(0.6, 0.2, u)], palm: [-m, 0, 0] })),
+    bell: { p, dir: [0, Math.cos(a), -Math.sin(a)], axis: [1, 0, 0], size: 0.095 },
+  };
+};
+
+/** Halo: one tight circle around the head, the bell upside down. */
+export const halo = (t) => {
+  const a = t * 2 * Math.PI, back = (1 - Math.cos(a)) / 2, p = [-Math.sin(a) * 0.25, mix(1.42, 1.62, Math.sqrt(back)), 0.03 + Math.cos(a) * 0.27];
+  return {
+    chest: { pitch: -3 * back }, neck: { pitch: 5 * back }, clav: both(() => ({ up: 16 * back })), feet: base(),
+    hands: both((m) => ({ p: [p[0] + 0.045 * m, p[1], p[2]], elbow: [mix(0.7, 0.6, back) * m, mix(-1, 0.4, back), mix(0.2, 0.7, back)], palm: [-m, 0, 0], along: [0, 1, 0] })),
+    bell: { p, dir: [0, 1, 0], axis: [1, 0, 0], size: 0.086 },
+  };
+};
+
+/** Standing sideways on a step, the free side of the pelvis sinks and rises. */
+export const hiphike = (t) => {
+  const u = rep(t, 0.45, 0.1), step = 0.17, roll = mix(16, -12, u), r = roll * deg, x = 0.03, y = 0.95 + step - Math.sin(r) * 0.1;
+  return {
+    hips: { p: [x, y, 0], roll }, spine: { roll: -roll * 0.6 }, chest: { roll: -roll * 0.4 },
+    feet: { L: { p: [0.12, 0.085 + step, 0], yaw: 4, knee: [0.05, 0, 1] }, R: { p: [x - 0.1, y - Math.sin(r) * 0.1 - 0.835, 0.02], yaw: 4, pitch: 8, knee: [-0.05, 0, 1] } },
+    hands: { L: { p: [0.2, y + 0.07, 0.07], elbow: [1, 0, -0.5] }, R: { p: [-0.33, 0.865 + step, 0.04], elbow: [-0.5, 0, -1], palm: [0, 0, 1] } },
+    bell: { p: [-0.33, 0.865 + step, 0.04], dir: [0, -1, 0], axis: [0, 0, 1], size: 0.088 },
+    props: [{ type: 'box', p: [0.2, step / 2, 0], size: [0.36, step, 0.42] }],
+  };
+};
+
+/** Lying on the right side, the long upper leg rises. */
+export const sideraise = (t) => {
+  const u = rep(t, 0.45, 0.12), a = mix(0, 34, u) * deg;
+  return {
+    hips: { p: [0, 0.18, 0], roll: 86 }, spine: { roll: -3 }, chest: { roll: -4 }, neck: { roll: -4 }, clav: { L: {}, R: { up: 30 } },
+    feet: { L: { p: [0.84 * Math.cos(a), 0.27 + 0.84 * Math.sin(a), -0.03], roll: 86 + a / deg, yaw: 0, knee: [0, 0, 1] }, R: { p: [0.5, 0.075, -0.2], roll: 88, yaw: 0, pitch: 40, knee: [0.6, 0, 1] } },
+    hands: { L: { p: [-0.3, 0.07, 0.34], elbow: [0.4, 0.8, 0.2] }, R: { p: [-0.92, 0.08, 0.14], elbow: [-0.4, 0, 1] } },
+  };
+};
+
+/** Side plank on the right forearm: the hips sink towards the floor and rise into one line. */
+const side = (t, knees) => {
+  const u = rep(t, 0.42, 0.14), sh = [-0.5, 0.5], len = knees ? 0.95 : 1.36, low = knees ? 0.09 : 0.13, phi = Math.asin((sh[1] - low) / len);
+  const straight = sh[1] - Math.sin(phi) * 0.5, y = mix(knees ? 0.17 : 0.2, straight + (knees ? 0.03 : 0), u), c = (sh[1] - y) / 0.5, roll = Math.acos(c) / deg, x = sh[0] + Math.sqrt(1 - c * c) * 0.5;
+  const end = sh[0] + Math.cos(phi) * len;
+  const foot = (m) => (knees ? { p: [end - 0.02, 0.075 + (m > 0 ? 0.15 : 0), -0.4], roll: 84, yaw: 0, pitch: 60, knee: [1, m > 0 ? 0.1 : -0.1, 0.5] }
+    : { p: [end, 0.06 + (m > 0 ? 0.13 : 0), m > 0 ? 0.03 : -0.03], roll: 78, yaw: 0, knee: [0, 0, 1] });
+  return {
+    hips: { p: [x, y, 0], roll }, neck: { roll: 4 }, clav: { L: {}, R: { up: -4 } }, feet: { L: foot(1), R: foot(-1) },
+    hands: { L: { p: [x - 0.03, y + 0.2, 0.06], elbow: [-0.6, 1, -0.4] }, R: { p: [sh[0] - 0.02, 0.055, 0.29], elbow: [0, -1, -0.5] } },
+  };
+};
+export const sideplank = (t) => side(t, false);
+export const kneeplank = (t) => side(t, true);
+
+/** Step-up to the side: only the leg on the step works. t = 0 is the bottom. */
+export const stepup = (t) => {
+  const u = rep(t, 0.45, 0.1), step = 0.22, y = mix(0.93, 0.95 + step, u), z = mix(-0.07, 0, u), x = mix(0.0, 0.05, u), pitch = mix(16, 1, u);
+  const sh = [y + Math.cos(pitch * deg) * 0.5, z + Math.sin(pitch * deg) * 0.5], p = [x - 0.33, sh[0] - 0.59, sh[1] + 0.04];
+  return {
+    hips: { p: [x, y, z], pitch }, neck: { pitch: mix(-8, 0, u) },
+    feet: { L: { p: [0.13, 0.085 + step, 0], yaw: 4, knee: [0.08, 0, 1] }, R: { p: [mix(-0.16, -0.08, u), mix(0.085, 0.26, u), mix(-0.02, 0.01, u)], yaw: 6, pitch: 12 * u, knee: [-0.05, 0, 1] } },
+    hands: { L: { p: [x + 0.31, sh[0] - 0.56, sh[1] + 0.06], elbow: [0.5, 0, -1] }, R: { p, elbow: [-0.5, 0, -1], palm: [0, 0, 1] } },
+    bell: { p, dir: [0, -1, 0], axis: [0, 0, 1], size: 0.088 },
+    props: [{ type: 'box', p: [0.2, step / 2, 0.02], size: [0.36, step, 0.46] }],
+  };
+};
+
+/** Standing march: the knee on the side of the bell rises to hip height. */
+export const march = (t) => {
+  const u = rep(t, 0.42, 0.16), p = [-0.35, 0.872, 0.05];
+  return {
+    hips: { p: [0.03 * u, 0.955, 0] },
+    feet: { L: standing, R: { p: lerp3([-0.12, 0.085, 0], [-0.1, 0.56, 0.36], u), yaw: 4, pitch: 10 * u, knee: [-0.05, 0.3 * u, 1] } },
+    hands: { L: hang(1), R: { p, elbow: [-0.5, 0, -1], palm: [0, 0, 1] } },
+    bell: { p, dir: [0, -1, 0], axis: [0, 0, 1], size: 0.092 },
+  };
+};
+
+/** Bridge on one foot, the other leg stays long. */
+export const slbridge = (t) => {
+  const k = bridge(t), y = k.hips.p[1], z = k.hips.p[2], a = mix(18, 27, (y - 0.115) / 0.305) * deg;
+  return { ...k, feet: { L: supineFeet(0.38).L, R: { p: [-0.1, y + 0.04 + Math.sin(a) * 0.92, z + Math.cos(a) * 0.92], pitch: -80 - a / deg, yaw: 0, knee: [0, 1, 0] } } };
+};
+
+/** On hands and knees, the right arm and the left leg reach out. */
+export const birddog = (t) => {
+  const u = rep(t, 0.42, 0.18), y = 0.52, z = -0.42;
+  return {
+    hips: { p: [0, y, z], pitch: 79 }, neck: { pitch: -10 }, clav: { L: {}, R: { up: 22 * u } },
+    feet: { L: { p: lerp3([0.11, 0.075, z - 0.4], [0.1, y - 0.02, z - 0.98], u), pitch: mix(160, 105, u), yaw: 0, knee: [0, -1, mix(0.4, 0, u)] }, R: { p: [-0.11, 0.075, z - 0.4], pitch: 160, yaw: 0, knee: [0, -1, 0.4] } },
+    hands: { L: { p: [0.19, 0.065, 0.1], elbow: [0.6, 0, -1], palm: [0.3, 0, 1], along: [0, -1, 0] }, R: { p: lerp3([-0.19, 0.065, 0.1], [-0.2, 0.62, 0.68], u), elbow: [-0.6, -0.2, mix(-1, 0, u)], ...(u < 0.15 ? { palm: [-0.3, 0, 1], along: [0, -1, 0] } : {}) } },
+  };
+};
+
 /** Same movement for the other side. */
 export function mirror(k) {
   const fx = (v) => v && [-v[0], v[1], v[2]], turn = (e) => e && { ...e, yaw: -(e.yaw ?? 0), roll: -(e.roll ?? 0) };
   const swap = (o, f) => o && { L: f(o.R), R: f(o.L) };
   return {
     ...k, hips: k.hips && { ...turn(k.hips), p: fx(k.hips.p) }, spine: turn(k.spine), chest: turn(k.chest), neck: turn(k.neck), head: turn(k.head),
-    clav: swap(k.clav, (x) => x), feet: swap(k.feet, (x) => ({ ...x, p: fx(x.p), knee: fx(x.knee) })),
+    clav: swap(k.clav, (x) => x), feet: swap(k.feet, (x) => ({ ...x, p: fx(x.p), knee: fx(x.knee), roll: -(x.roll ?? 0) })),
     hands: swap(k.hands, (x) => ({ ...x, p: fx(x.p), elbow: fx(x.elbow), palm: fx(x.palm), along: fx(x.along) })),
     bell: k.bell && { ...k.bell, p: fx(k.bell.p), dir: fx(k.bell.dir), axis: fx(k.bell.axis) }, props: k.props?.map((o) => ({ ...o, p: fx(o.p) })),
   };
@@ -308,4 +421,15 @@ export const meta = {
   prone: { at: [0, 0.2, 0.05], size: [2.05, 0.8], yaw: 52, seconds: 3.6 },
   taps: { at: [0, 0.45, -0.5], size: [1.6, 1.2], yaw: 38, seconds: 2.6 },
   dips: { at: [0, 0.6, 0.1], size: [1.45, 1.5], yaw: 58, seconds: 3 },
+  clean: { at: [0, 0.9, 0.1], size: [1.25, 1.85], yaw: -42, seconds: 2.6 },
+  pullover: { at: [0, 0.42, -0.3], size: [1.9, 1.05], yaw: 64, seconds: 3.4 },
+  halo: { at: [0, 1.02, 0], size: [0.95, 2.1], yaw: -20, seconds: 3.6 },
+  hiphike: { at: [0, 1, 0], size: [1.05, 2.05], yaw: 14, seconds: 3.4 },
+  sideraise: { at: [-0.05, 0.36, 0], size: [2, 0.95], yaw: 14, seconds: 3.2 },
+  kneeplank: { at: [-0.15, 0.34, 0], size: [1.7, 0.95], yaw: 14, seconds: 3.4 },
+  sideplank: { at: [0, 0.34, 0], size: [2, 0.95], yaw: 14, seconds: 3.4 },
+  stepup: { at: [0, 1, 0], size: [1.1, 2.05], yaw: 30, seconds: 3.4 },
+  march: { at: [0, 0.92, 0.05], size: [1, 1.9], yaw: -36, seconds: 3.6 },
+  slbridge: { at: [0, 0.44, 0.05], size: [1.95, 1.2], yaw: -66, seconds: 3.4 },
+  birddog: { at: [0, 0.42, -0.25], size: [2.05, 1], yaw: -62, seconds: 4 },
 };

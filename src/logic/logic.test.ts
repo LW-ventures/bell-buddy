@@ -150,7 +150,7 @@ describe('statistics', () => {
   it('counts sets per muscle against the plan of the week', () => {
     const sets = [log('press', 10, 6), log('lateral', 12, 4), log('row', 12)];
     const { done, planned } = weekSets(ctx([session('A', '2026-03-03', { sets })]), day('2026-03-05'));
-    expect(planned).toEqual({ shoulders: 6, chest: 6, back: 6, arms: 6, core: 3, legs: 9 });
+    expect(planned).toEqual({ shoulders: 6, chest: 6, back: 6, arms: 6, core: 3, hips: 0, legs: 9 });
     expect(done).toMatchObject({ shoulders: 2, back: 1 });
     expect(weekHeat(done, planned).shoulders).toBeCloseTo(1 / 3);
   });
@@ -222,7 +222,7 @@ describe('short and often', () => {
     expect([total([0, 2]), total([0, 2, 4]), total([0, 1, 3, 4]), total([0, 1, 2, 3, 4]), total([0, 1, 2, 3, 4, 5])]).toEqual([16, 24, 32, 40, 40]);
   });
   it('leaves a group without plan out of "all warm"', () => {
-    const zero = { shoulders: 0, chest: 0, back: 0, arms: 0, core: 0, legs: 0 };
+    const zero = { shoulders: 0, chest: 0, back: 0, arms: 0, core: 0, hips: 0, legs: 0 };
     expect(allWarm(zero, zero)).toBe(false);
     expect(allWarm({ ...zero, legs: 4 }, { ...zero, legs: 4 })).toBe(true);
   });

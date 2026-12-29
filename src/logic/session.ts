@@ -21,6 +21,8 @@ export function finishSession(active: ActiveSession, profile: Profile, states: S
     sets: active.sets, counted: active.sets.length * 2 >= planned.length, feeling,
   };
   const next: States = { ...states }, changes: Partial<Record<ExerciseId, Change>> = {};
+  // A round has its own weight and repetitions, see nextRound
+  if (UNITS[active.unit].round) return { session, states: next, changes };
   for (const exercise of new Set(active.sets.map((s) => s.exercise))) {
     const logs = active.sets.filter((s) => s.exercise === exercise), last = logs[logs.length - 1], current = states[exercise];
     if (!current) continue;

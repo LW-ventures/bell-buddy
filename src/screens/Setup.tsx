@@ -8,6 +8,7 @@ import { PROGRAMS } from '../program/program';
 import { WEEKDAYS, WEEKDAYS_SHORT } from '../logic/dates';
 import type { Profile, Weekday } from '../logic/types';
 import { num } from '../ui/format';
+import ProgramChoices from '../ui/ProgramChoices';
 import ImportBackup from '../ui/ImportBackup';
 
 const BELLS = [4, 6, 8, 10, 12, 14, 16, 20, 24];
@@ -43,6 +44,8 @@ export default function Setup() {
   const set = (patch: Partial<Profile>) => setP((old) => ({ ...old, ...patch }));
   const days = WEEKDAYS_SHORT.map((text, i) => ({ value: i as Weekday, text, name: WEEKDAYS[i] }));
 
+  // Push-ups, pull-ups and dumbbells do not occur in the hip programmes
+  const gentle = !!PROGRAMS[p.program].gentle;
   const questions: { title: string; text?: string; body: ReactNode; ok: boolean; button?: string }[] = [
     { title: 'Wie heißt du?', text: 'Der Name bleibt auf diesem Gerät.', ok: true, button: p.name.trim() ? undefined : 'Überspringen', body: (
       <input className="name-field" value={p.name} maxLength={20} onChange={(e) => set({ name: e.target.value })} aria-label="Dein Vorname" placeholder="Vorname" autoComplete="given-name" enterKeyHint="next"
@@ -57,20 +60,17 @@ export default function Setup() {
         <button aria-pressed={p.level === 'new'} onClick={() => set({ level: 'new' })}>Neu dabei<small>Leichtere Gewichte zum Start</small></button>
         <button aria-pressed={p.level === 'experienced'} onClick={() => set({ level: 'experienced' })}>Mit Erfahrung<small>Du kennst Kettlebell-Übungen schon</small></button>
       </div>) },
-    { title: 'Wie viele Liegestütze schaffst du am Stück?', ok: true, body: <Count value={p.pushups} onChange={(pushups) => set({ pushups })} label="Liegestütze" /> },
+    { title: 'Wie willst du trainieren?', ok: true, body: <ProgramChoices value={p.program} onChoose={(program) => set({ program })} /> },
+    ...(gentle ? [] : [{ title: 'Wie viele Liegestütze schaffst du am Stück?', ok: true, body: <Count value={p.pushups} onChange={(pushups) => set({ pushups })} label="Liegestütze" /> },
     { title: 'Und Klimmzüge?', ok: true, body: (
       <>
         {p.hasBar && <Count value={p.pullups} onChange={(pullups) => set({ pullups })} label="Klimmzüge" />}
         <div className="chips"><button aria-pressed={!p.hasBar} onClick={() => set({ hasBar: !p.hasBar })}>Ich habe keine Stange</button></div>
-      </>) },
+      </>) }]),
     { title: 'Welche Kettlebells hast du?', text: 'Alle Gewichte, die bei dir stehen.', ok: p.kettlebells.length > 0,
       body: <Chips label="Kettlebells" options={BELLS.map((w) => ({ value: w, text: `${w} kg` }))} chosen={p.kettlebells} onChange={(kettlebells) => set({ kettlebells })} /> },
-    { title: 'Auch Kurzhanteln?', text: 'Gewicht je Hantel. Sie kommen erst zum Einsatz, wenn die Kettlebells zu leicht werden.', ok: true,
-      body: <Chips label="Kurzhanteln" options={DUMBBELLS.map((w) => ({ value: w, text: `${num(w)} kg` }))} chosen={p.dumbbells} onChange={(dumbbells) => set({ dumbbells })} /> },
-    { title: 'Wie willst du trainieren?', ok: true, body: (
-      <div className="chips choices" role="group" aria-label="Plan">
-        {Object.values(PROGRAMS).map((pr) => <button key={pr.id} aria-pressed={p.program === pr.id} onClick={() => set({ program: pr.id })}>{pr.name}<small>{pr.days}, {pr.duration}</small></button>)}
-      </div>) },
+    ...(gentle ? [] : [{ title: 'Auch Kurzhanteln?', text: 'Gewicht je Hantel. Sie kommen erst zum Einsatz, wenn die Kettlebells zu leicht werden.', ok: true,
+      body: <Chips label="Kurzhanteln" options={DUMBBELLS.map((w) => ({ value: w, text: `${num(w)} kg` }))} chosen={p.dumbbells} onChange={(dumbbells) => set({ dumbbells })} /> }]),
     { title: 'An welchen Tagen willst du trainieren?', text: PROGRAMS[p.program].advice, ok: p.trainingDays.length >= 2,
       body: <Chips label="Trainingstage" options={days} chosen={p.trainingDays} onChange={(trainingDays) => set({ trainingDays })} /> },
     { title: 'Machst du nebenbei anderen Sport?', text: 'Dann liegen die Beine möglichst nicht am Tag davor. Sonst einfach weiter.', ok: true,

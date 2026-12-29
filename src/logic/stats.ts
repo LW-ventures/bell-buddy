@@ -31,7 +31,9 @@ export function weekSets(ctx: Ctx, date: Date, running: SetLog[] = []) {
 
 /** 0..1 per group: how warm the body is this week. */
 export function weekHeat(done: Record<MuscleGroup, number>, planned: Record<MuscleGroup, number>) {
-  return Object.fromEntries(GROUPS.map((g) => [g, planned[g] ? Math.min(1, done[g] / planned[g]) : done[g] ? 1 : 0])) as Record<MuscleGroup, number>;
+  const heat = Object.fromEntries(GROUPS.map((g) => [g, planned[g] ? Math.min(1, done[g] / planned[g]) : done[g] ? 1 : 0])) as Record<MuscleGroup, number>;
+  // Without hip exercises the hips belong to the legs
+  return planned.hips || done.hips ? heat : { ...heat, hips: heat.legs };
 }
 
 /** Groups with something planned or done: only these are shown. */
@@ -61,14 +63,15 @@ export function weekStreak(sessions: Session[], today: Date, trips: Trip[] = [])
 
 export const movedKg = (sets: SetLog[]) => sets.reduce((sum, s) => sum + (s.weight ?? 0) * s.reps * (EXERCISES[s.exercise].perSide ? 2 : 1), 0);
 
-const LONGEST_GAP = 5 * 60000;
+// A round of nine exercises and the pause before it take longer than five minutes
+const LONGEST_GAP = 5 * 60000, LONGEST_ROUND = 8 * 60000;
 
 /** Time spent training. A long break (put aside, continued later) only counts as five minutes. */
-export function trainingMinutes(startedAt: string, sets: SetLog[]): number {
+export function trainingMinutes(startedAt: string, sets: SetLog[], rounds = false): number {
   let last = new Date(startedAt).getTime(), total = 0;
   for (const s of sets) {
     const at = new Date(s.at).getTime();
-    total += Math.min(LONGEST_GAP, Math.max(0, at - last));
+    total += Math.min(rounds ? LONGEST_ROUND : LONGEST_GAP, Math.max(0, at - last));
     last = at;
   }
   return Math.max(1, Math.round(total / 60000));

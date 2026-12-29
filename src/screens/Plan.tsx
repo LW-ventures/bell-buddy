@@ -12,7 +12,7 @@ import { EXTRA_WEEKS, PROGRAMS, UNITS, WEEKS, type UnitId } from '../program/pro
 import ProgramSheet from './ProgramSheet';
 import TripSheet from './TripSheet';
 import { addDays, dayKey, startOfWeek, weekday, WEEKDAYS, WEEKDAYS_SHORT } from '../logic/dates';
-import { programWeek, steps } from '../logic/plan';
+import { programWeek, amount } from '../logic/plan';
 import { programOn, upcoming } from '../logic/schedule';
 import { tripOn } from '../logic/trips';
 import type { Trip } from '../logic/types';
@@ -36,9 +36,10 @@ function Welcome({ changed }: { changed: boolean }) {
     >
       <section className="glass card">
         <h2>Programm {program.name}</h2>
-        <p>{program.units.length === 5 ? 'Fünf' : 'Drei'} Einheiten im Wechsel, immer {list(profile.trainingDays.map((d) => WEEKDAYS[d]))}. Jede dauert {program.duration}.</p>
+        <p>{{ 2: 'Zwei', 3: 'Drei', 5: 'Fünf' }[program.units.length]} Einheiten im Wechsel, immer {list(profile.trainingDays.map((d) => WEEKDAYS[d]))}. Jede dauert {program.duration}.</p>
         {first && <p>Als Erstes: {dayKey(first.date) === dayKey(new Date()) ? 'heute' : WEEKDAYS[weekday(first.date)]}, {UNITS[first.unit].name}.</p>}
         <p>Die Gewichte sind ein Vorschlag. Du kannst sie vor jedem Satz ändern, und nach jeder Einheit passt die App sie an.</p>
+        {program.gentle && <p>Müde Muskeln am Po sind gewollt. Stechende Schmerzen in Hüfte, Leiste oder Knie nicht: Dann die Übung auslassen und ärztlich oder physiotherapeutisch abklären lassen.</p>}
       </section>
       {program.units.map((unit) => (
         <section className="glass card" key={unit}>
@@ -125,7 +126,7 @@ export default function Plan() {
             ))}
           </ul>
         )}
-        {away && away.mode !== 'off' && <p className="note">Der Rücken lässt sich ohne Geräte nur leicht trainieren.</p>}
+        {away && away.mode !== 'off' && !program.gentle && <p className="note">Der Rücken lässt sich ohne Geräte nur leicht trainieren.</p>}
         <button className="soft wide" onClick={() => setTrip('new')}>Ferien eintragen</button>
       </section>
 
@@ -150,7 +151,7 @@ export default function Plan() {
           {units.map((u) => (
             <li key={u}>
               <button onClick={() => setOpen({ unit: u })}>
-                <span>{UNITS[u].name}<small>{u === program.extra ? 'Zusatz, freiwillig' : `${steps(u, week, profile).length} Sätze`}</small></span>
+                <span>{UNITS[u].name}<small>{u === program.extra ? 'Zusatz, freiwillig' : amount(u, week, profile)}</small></span>
                 <CaretRight aria-hidden="true" />
               </button>
             </li>

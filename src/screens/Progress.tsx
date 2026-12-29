@@ -161,7 +161,7 @@ export default function Progress() {
             {history.slice(0, all ? undefined : 5).map((s) => (
               <li key={s.id}>
                 <button onClick={() => setOpen(s)}>
-                  <span>{UNITS[s.unit].name}<small>{dayLabel(s.startedAt)}, {s.sets.length} Sätze, {trainingMinutes(s.startedAt, s.sets)} min</small></span>
+                  <span>{UNITS[s.unit].name}<small>{dayLabel(s.startedAt)}, {s.sets.length} Sätze, {trainingMinutes(s.startedAt, s.sets, !!UNITS[s.unit].round)} min</small></span>
                   <CaretRight aria-hidden="true" />
                 </button>
               </li>

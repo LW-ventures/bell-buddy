@@ -27,7 +27,7 @@ Der eigene Körper ist die Statistik. Muskeln, die diese Woche trainiert wurden,
 ## Capabilities and constraints
 
 - Programme sind von Hand zusammengestellt und werden regelbasiert angepasst. Kein Generator, keine KI, keine Ernährungs- oder Medizinberatung.
-- Zuerst ein Programm („Aufbau"). Weitere müssen als Datendatei ergänzt werden können, ohne Bildschirme zu ändern.
+- Fünf Programme: „Aufbau", „Kurz und oft" und „Sparta" für Kraft und Muskeln, „Standfest" und „Rundum standfest" für eine stabile Hüfte. Weitere müssen als Datendatei ergänzt werden können, ohne Bildschirme zu ändern.
 - Alle Daten bleiben auf dem Gerät. Der Code darf öffentlich sein, Nutzungsdaten und persönliche Angaben nicht. Beispiele und Tests enthalten keine echten Personen.
 - Web-Apps auf dem iPhone können nicht verlässlich vibrieren und ohne Server nicht erinnern. Deshalb Ton am Pausenende und Kalender-Export.
 - Jede Kettlebell ist nur einmal vorhanden. Übungen nutzen deshalb eine Kugel und laufen, wo nötig, je Seite.

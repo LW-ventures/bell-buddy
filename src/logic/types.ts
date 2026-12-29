@@ -7,7 +7,7 @@ export type Level = 'new' | 'experienced';
 export type Feeling = 'easy' | 'right' | 'hard';
 export type Tool = 'kettlebell' | 'dumbbell' | 'body';
 
-export type ProgramId = 'aufbau' | 'kurz';
+export type ProgramId = 'aufbau' | 'kurz' | 'sparta' | 'standfest' | 'rundum';
 export type TripMode = 'same' | 'short' | 'off';
 /** A holiday. Dates are YYYY-MM-DD, `to` counts. */
 export interface Trip { from: string; to: string; mode: TripMode; days: Weekday[] }

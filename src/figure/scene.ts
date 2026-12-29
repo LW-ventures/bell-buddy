@@ -1,9 +1,10 @@
 /** What the single figure behind all screens currently shows. Screens describe it, FigureStage draws it. */
 import { useLayoutEffect, type RefObject } from 'react';
 
-export type Heat = Record<'shoulders' | 'chest' | 'back' | 'arms' | 'core' | 'legs' | 'neutral', number>;
+export type Heat = Record<'shoulders' | 'chest' | 'back' | 'arms' | 'core' | 'hips' | 'legs' | 'neutral', number>;
 export type MoveId = 'swing' | 'press' | 'pushup' | 'pullup' | 'row' | 'lateral' | 'curl' | 'triceps' | 'splitsquat' | 'deadlift' | 'pullthrough' | 'squat' | 'hinge' | 'floorpushup'
-  | 'goblet' | 'floorpress' | 'rearfly' | 'lunge' | 'pike' | 'bridge' | 'prone' | 'taps' | 'dips';
+  | 'goblet' | 'floorpress' | 'rearfly' | 'lunge' | 'pike' | 'bridge' | 'prone' | 'taps' | 'dips'
+  | 'clean' | 'pullover' | 'halo' | 'hiphike' | 'sideraise' | 'kneeplank' | 'sideplank' | 'stepup' | 'march' | 'slbridge' | 'birddog';
 
 export type Scene =
   | { kind: 'body'; heat: Heat; turn: number }
@@ -12,7 +13,7 @@ export type Scene =
   | { kind: 'cold' }
   | { kind: 'still'; heat: Heat };
 
-export const COLD: Heat = { shoulders: 0, chest: 0, back: 0, arms: 0, core: 0, legs: 0, neutral: 0.5 };
+export const COLD: Heat = { shoulders: 0, chest: 0, back: 0, arms: 0, core: 0, hips: 0, legs: 0, neutral: 0.5 };
 
 export type FigureKind = 'male' | 'female';
 
