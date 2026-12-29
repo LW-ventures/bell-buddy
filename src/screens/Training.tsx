@@ -8,6 +8,8 @@ import { useScene, type Heat, type MoveId } from '../figure/scene';
 import { beep, unlockSound, useWakeLock } from '../ui/device';
 import { kg, num, rungLabel } from '../ui/format';
 import Sheet from '../ui/Sheet';
+import Spoken from '../ui/Spoken';
+import { buddyOn, pauseLine } from '../logic/buddy';
 import { useStore } from '../store/useStore';
 import { EXERCISES, WARMUP, warmupFor, warms, type Exercise, type ExerciseId } from '../program/exercises';
 import { programOf, UNITS } from '../program/program';
@@ -55,11 +57,11 @@ function Header({ total, done, onClose, onInfo }: { total: number; done: number;
 }
 
 /** The figure for the current movement. With reduced motion it shows the start or the end position on demand. */
-function useMovement(move: MoveId, heat: Heat, bell: boolean, paused: boolean, panel: React.RefObject<HTMLElement | null>) {
+function useMovement(move: MoveId, heat: Heat, bell: boolean, paused: boolean, panel: React.RefObject<HTMLElement | null>, buddy = false) {
   const [atEnd, setAtEnd] = useState(false);
   const still = reducedMotion();
-  useScene({ kind: 'exercise', move, heat, bell, paused, hold: still ? (atEnd ? 0.46 : 0) : undefined }, panel);
-  return still ? <button className="glass soft hint-motion" onClick={() => setAtEnd(!atEnd)}>{atEnd ? 'Anfang zeigen' : 'Ende zeigen'}</button> : null;
+  useScene(buddy ? { kind: 'rest', heat, buddy: 'pause' } : { kind: 'exercise', move, heat, bell, paused, hold: still ? (atEnd ? 0.46 : 0) : undefined }, panel);
+  return still && !buddy ? <button className="glass soft hint-motion" onClick={() => setAtEnd(!atEnd)}>{atEnd ? 'Anfang zeigen' : 'Ende zeigen'}</button> : null;
 }
 
 const REPS = Array.from({ length: 61 }, (_, i) => i);
@@ -110,8 +112,9 @@ function Work({ active, planned, step, paused }: { active: ActiveSession; planne
   const built = useRef('');
   if (built.current !== dialKey) { built.current = dialKey; reps.current = suggested; }
 
+  const word = resting && buddyOn(profile) ? pauseLine(planned, active) : null;
   const share = active.sets.filter((s) => s.exercise === ex.id).length / planned.filter((s) => s.exercise === ex.id).length;
-  const toggle = useMovement(variant.move, exerciseHeat(ex, share), rung.weight !== null, paused || choosing, panel);
+  const toggle = useMovement(variant.move, exerciseHeat(ex, share), rung.weight !== null, paused || choosing, panel, !!word);
   const rungs = ladder(ex, profile);
   const limit = ex.load === 'body' ? null : missingWeight(state, ex, profile);
   const setLabel = <>Satz {step.set} von {step.of}<br />{ex.load === 'body' ? 'Körpergewicht' : rungs.length > 1 ? <u>{rungLabel(rung)}</u> : rungLabel(rung)}</>;
@@ -128,6 +131,7 @@ function Work({ active, planned, step, paused }: { active: ActiveSession; planne
               <div><h1>Pause</h1><p className="sub">Gleich: {ex.name}</p></div>
               <p className="set">Satz {step.set} von {step.of}<br />{ex.load === 'body' ? 'Körpergewicht' : kg(rung.weight)}</p>
             </div>
+            {word && <p className="mood"><Spoken text={word} /></p>}
             <p className="clock" role="timer">{left}</p>
             <div className="pair">
               <button className="soft" onClick={() => restFor(15)}>+15 Sekunden</button>
@@ -172,11 +176,12 @@ function Round({ active, step, now, shown, onShow, paused }: { active: ActiveSes
   const panel = useRef<HTMLElement>(null);
   const resting = active.restUntil !== null, still = reducedMotion();
   const left = useCountdown(active.restUntil, () => { if (profile.sound) beep(); navigator.vibrate?.(12); setFlash((n) => n + 1); restFor(null); });
+  const word = resting && buddyOn(profile) ? pauseLine(steps(active.unit, active.week, profile), active) : null;
   const plan = nextRound(active.unit, sessions, profile), base = new Map(UNITS[active.unit].round);
   const loaded = now.filter((s) => EXERCISES[s.exercise].load !== 'body');
   const rung = (loaded[0] && active.override[loaded[0].exercise]) ?? plan.rung, rungs = bells(profile);
   const ex = EXERCISES[shown], title = `Runde ${step.set} von ${step.of}`;
-  const toggle = useMovement(ex.variants[0].move, exerciseHeat(ex, (step.set - 1) / step.of), ex.load !== 'body', paused || choosing, panel);
+  const toggle = useMovement(ex.variants[0].move, exerciseHeat(ex, (step.set - 1) / step.of), ex.load !== 'body', paused || choosing, panel, !!word);
 
   // The figure walks through the round until an exercise is picked by hand
   useEffect(() => {
@@ -194,6 +199,7 @@ function Round({ active, step, now, shown, onShow, paused }: { active: ActiveSes
         {resting ? (
           <>
             <div className="row"><div><h1>Pause</h1><p className="sub">Gleich: {title}</p></div><p className="set">{kg(rung.weight)}</p></div>
+            {word && <p className="mood"><Spoken text={word} /></p>}
             <p className="clock" role="timer">{left}</p>
             <div className="pair">
               <button className="soft" onClick={() => restFor(30)}>+30 Sekunden</button>

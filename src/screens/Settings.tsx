@@ -13,6 +13,7 @@ import { isInstalled, useInstall } from '../ui/install';
 import { writeBackup } from '../logic/backup';
 import { dayKey } from '../logic/dates';
 import { useStore } from '../store/useStore';
+import { buddyOn } from '../logic/buddy';
 
 const PAUSES = Array.from({ length: 35 }, (_, i) => 10 + i * 5);
 
@@ -46,6 +47,10 @@ export default function Settings() {
         <label className="setting">
           <span>Ton am Ende der Pause</span>
           <input type="checkbox" role="switch" className="switch" checked={profile.sound} onChange={(e) => { save({ ...profile, sound: e.target.checked }); if (e.target.checked) { unlockSound(); beep(); } }} />
+        </label>
+        <label className="setting">
+          <span>Bell Buddy meldet sich</span>
+          <input type="checkbox" role="switch" className="switch" checked={buddyOn(profile)} onChange={(e) => save({ ...profile, buddy: e.target.checked })} />
         </label>
         <Pause label="Kurze Pause im Paar" value={profile.restShort} onChange={(restShort) => save({ ...profile, restShort })} />
         <Pause label="Lange Pause nach dem Paar" value={profile.restLong} onChange={(restLong) => save({ ...profile, restLong })} />

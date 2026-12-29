@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Figure, fitCamera, loadFigureData, type Meta, type Pose } from './figure.js';
 import * as moves from './exercises.js';
 import { blend, canBlend } from './blend';
+import { BuddyAct } from './buddy-act';
 import maleUrl from './male.bin?url';
 import femaleUrl from './female.bin?url';
 import { useStore } from '../store/useStore';
@@ -27,6 +28,8 @@ function createEngine() {
   }));
   floor.rotation.x = -Math.PI / 2;
   scene.add(floor);
+  const buddy = new BuddyAct();
+  scene.add(buddy.buddy.group);
   // Loads a figure when another one is asked for; the old one stays on screen until the new one is there
   const shown: { figure: Figure | null; kind: FigureKind | null; asked: FigureKind | null; failed: boolean } = { figure: null, kind: null, asked: null, failed: false };
   const show = (kind: FigureKind) => {
@@ -39,7 +42,7 @@ function createEngine() {
       scene.add(shown.figure.group);
     }).catch(() => { if (!shown.figure) shown.failed = true; else shown.asked = shown.kind; });
   };
-  return { renderer, scene, camera, shown, show };
+  return { renderer, scene, camera, shown, show, buddy };
 }
 
 export default function FigureStage() {
@@ -48,7 +51,7 @@ export default function FigureStage() {
 
   useEffect(() => {
     try { engine ??= createEngine(); } catch { setFailed(true); return; }
-    const { renderer, scene, camera, shown, show } = engine;
+    const { renderer, scene, camera, shown, show, buddy } = engine;
     const box = host.current!, canvas = renderer.domElement;
     canvas.setAttribute('aria-hidden', 'true');
     box.append(canvas);
@@ -75,7 +78,7 @@ export default function FigureStage() {
       const key = `${s.kind}${s.kind === 'exercise' ? s.move : ''}`;
       const panelTop = stage.panel?.offsetTop ?? h;
       // Idle poses breathe slowly, half the frame rate is plenty and saves battery
-      if ((s.kind === 'body' || s.kind === 'cold') && elapsed < 30 && key === lastKey) return;
+      if ((s.kind === 'body' || s.kind === 'cold') && elapsed < 30 && key === lastKey && !buddy.busy) return;
       prev = now;
       // Easing follows the real time, also on a throttled or slow phone; only the movement clock is capped
       const dt = Math.min(0.5, elapsed / 1000);
@@ -114,7 +117,12 @@ export default function FigureStage() {
         meta = { ...BODY, yaw: turn + (s.kind === 'still' || still.matches ? 0 : 14 * Math.sin(clock * 0.4)) };
         if (s.kind === 'done') bottom = Math.max(top + 240, panelTop + 40);
         // The bell in the hanging hand (two thirds down the figure) stays above the panel, as far as the figure stays big enough
-        if (s.kind === 'body') bottom = Math.min(bottom, Math.max(h * 0.7, top + (panelTop - top) / 0.67));
+        if (s.kind === 'body' || s.kind === 'rest') bottom = Math.min(bottom, Math.max(h * 0.7, top + (panelTop - top) / 0.67));
+      }
+      const give = buddy.give;
+      if (give) {
+        const hands = pose.hands as { R: { p: number[] } };
+        hands.R.p[1] -= give; if (pose.bell) pose.bell.p[1] -= give;
       }
       const next = s.kind === 'exercise' ? s.move : 'stand';
       if (next !== shape) {
@@ -140,6 +148,15 @@ export default function FigureStage() {
       figure.setHeat(heat);
       figure.material.uniforms.uTime.value = clock;
       fitCamera(camera, view, w, h, view.top, view.bottom);
+      buddy.update(Math.min(0.05, dt), 'buddy' in s && s.buddy ? s.buddy : null, { bell: figure.bell, camera, yaw: view.yaw, w, h, edge: panelTop, held: !!pose.bell, calm: still.matches });
+      // His words in the panel wait for him, see Spoken.tsx
+      const words = stage.panel;
+      if (words && buddy.speaking !== words.hasAttribute('data-speaking')) {
+        const first = words.querySelector('.word');
+        // On a slow start the words may already be there, then they stay
+        if (buddy.speaking) words.dataset.speaking = first && getComputedStyle(first).opacity === '0' ? 'now' : 'late';
+        else delete words.dataset.speaking;
+      }
       renderer.render(scene, camera);
 
       // The figure's warmth in the room: a small copy, blurred by CSS

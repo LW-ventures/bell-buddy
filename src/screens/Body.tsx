@@ -1,8 +1,10 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowsClockwise, GearSix } from '@phosphor-icons/react';
 import { useScene, type Heat } from '../figure/scene';
 import Tabs from '../ui/Tabs';
+import Spoken from '../ui/Spoken';
+import { buddyOn } from '../logic/buddy';
 import Sheet from '../ui/Sheet';
 import { useCtx } from '../ui/useCtx';
 import { unlockSound } from '../ui/device';
@@ -37,10 +39,14 @@ export default function Body() {
   const panel = useRef<HTMLElement>(null);
 
   const today = new Date();
+  // The first look at the app each day is Bell Buddy's entrance
+  const [entrance] = useState(() => buddyOn(profile) && !active && useStore.getState().greeted !== dayKey(today));
+  const greet = useStore((s) => s.greet);
+  useEffect(() => { if (entrance) greet(dayKey(new Date())); }, [entrance, greet]);
   const { done, planned } = weekSets(ctx, today, active?.sets);
   const ratio = weekHeat(done, planned);
   const heat: Heat = { ...ratio, neutral: 0.6 };
-  useScene({ kind: 'body', heat, turn }, panel);
+  useScene({ kind: 'body', heat, turn, buddy: entrance ? 'enter' : undefined }, panel);
 
   const unit = active?.unit ?? nextUnit(ctx, today);
   const trip = tripOn(ctx.trips, today);
@@ -113,8 +119,8 @@ export default function Body() {
         ))}
       </ul>
       <section className="glass panel above-tabs" ref={panel}>
-        <h1 className="hi">{hello}</h1>
-        <p className="mood">{line}</p>
+        <h1 className="hi">{entrance ? <Spoken text={hello} /> : hello}</h1>
+        <p className="mood">{entrance ? <Spoken text={line} from={hello.split(' ').length} /> : line}</p>
         <p>{text}</p>
         {!active && restartHint(ctx.trips, sessions, today) && <p>Nimm heute ruhig ein Gewicht leichter.</p>}
         <button className="cta" onClick={() => (free && next ? setAsking(true) : go(unit))}>{button}</button>

@@ -81,6 +81,17 @@ Regeln:
 - Drehen der Figur: gedämpfte Annäherung, jederzeit umkehrbar.
 - `prefers-reduced-motion`: Die Figur steht in der Endposition der Übung und wechselt auf Knopfdruck zwischen Anfang und Ende, Wärme wird sofort gesetzt.
 
+## Bell Buddy
+
+Die Kettlebell der Figur mit leuchtendem Gesicht und schwebenden Händen, ohne Beine. Er ist dieselbe Kettlebell: Solange er wach ist, ist die Hand der Figur leer.
+
+- **Begrüßung:** einmal am Tag beim ersten Öffnen. Er hüpft auf die Kante des Felds, sagt die Begrüßung, springt in die Hand und wird zur normalen Kettlebell. Rund vier Sekunden, der Knopf wirkt sofort.
+- **Pause:** höchstens zweimal je Training, in der ersten Pause der zweiten Hälfte und in der letzten. In diesen Pausen steht die Figur, statt die nächste Übung zu zeigen.
+- **Abschluss:** immer, mit einem Satz unter der Überschrift.
+- Seine Worte stehen im Feld, nie in einer Sprechblase, und erscheinen Wort für Wort. Höchstens zwei kurze Sätze, kein Tadel, keine Ausrufezeichen.
+- Bei reduzierter Bewegung steht er still da, der Auftritt am Morgen entfällt.
+- Abschaltbar in den Einstellungen.
+
 ## Zahlen eingeben
 
 - **Zahlenrad** (`src/ui/Dial.tsx`) für Werte mit gleichem Abstand: Wiederholungen, Pausen, Körpergewicht, Liegestütze, Klimmzüge. Nur Striche links und rechts der großen Zahl, keine Nachbarzahlen. Warme Striche zeigen den Zielbereich.

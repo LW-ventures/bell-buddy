@@ -1,4 +1,4 @@
-import type { Group, PerspectiveCamera, ShaderMaterial } from 'three';
+import type { Group, Mesh, PerspectiveCamera, ShaderMaterial } from 'three';
 
 export interface Pose {
   bell?: { p: number[]; dir: number[]; axis: number[]; size?: number };
@@ -10,6 +10,7 @@ export function loadFigureData(url: string): Promise<FigureData>;
 export class Figure {
   constructor(data: FigureData);
   group: Group;
+  bell: Mesh;
   material: ShaderMaterial;
   pose(pose: Pose): void;
   setHeat(heat: Record<string, number>): void;

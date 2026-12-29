@@ -1,5 +1,6 @@
 /** What the single figure behind all screens currently shows. Screens describe it, FigureStage draws it. */
 import { useLayoutEffect, type RefObject } from 'react';
+import type { Act } from './buddy-act';
 
 export type Heat = Record<'shoulders' | 'chest' | 'back' | 'arms' | 'core' | 'hips' | 'legs' | 'neutral', number>;
 export type MoveId = 'swing' | 'press' | 'pushup' | 'pullup' | 'row' | 'lateral' | 'curl' | 'triceps' | 'splitsquat' | 'deadlift' | 'pullthrough' | 'squat' | 'hinge' | 'floorpushup'
@@ -7,9 +8,10 @@ export type MoveId = 'swing' | 'press' | 'pushup' | 'pullup' | 'row' | 'lateral'
   | 'clean' | 'pullover' | 'halo' | 'hiphike' | 'sideraise' | 'kneeplank' | 'sideplank' | 'stepup' | 'march' | 'slbridge' | 'birddog';
 
 export type Scene =
-  | { kind: 'body'; heat: Heat; turn: number }
+  | { kind: 'body'; heat: Heat; turn: number; buddy?: Act }
+  | { kind: 'rest'; heat: Heat; buddy?: Act }
   | { kind: 'exercise'; move: MoveId; heat: Heat; paused: boolean; bell: boolean; /** reduced motion: fixed phase */ hold?: number }
-  | { kind: 'done'; from: Heat; to: Heat }
+  | { kind: 'done'; from: Heat; to: Heat; buddy?: Act }
   | { kind: 'cold' }
   | { kind: 'still'; heat: Heat };
 

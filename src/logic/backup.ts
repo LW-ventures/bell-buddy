@@ -26,7 +26,7 @@ const isTrip = (t: unknown) => isObject(t) && isDay(t.from) && isDay(t.to) && (t
 
 const isProfile = (p: unknown) =>
   isObject(p) && typeof p.name === 'string' && (p.figure === 'male' || p.figure === 'female') && Object.hasOwn(PROGRAMS, p.program as string) && (p.level === 'new' || p.level === 'experienced') && isNumber(p.pushups) && isNumber(p.pullups) && typeof p.hasBar === 'boolean' &&
-  numbers(p.kettlebells) && numbers(p.dumbbells) && numbers(p.trainingDays) && numbers(p.sportDays) && isNumber(p.restShort) && isNumber(p.restLong) && typeof p.sound === 'boolean';
+  numbers(p.kettlebells) && numbers(p.dumbbells) && numbers(p.trainingDays) && numbers(p.sportDays) && isNumber(p.restShort) && isNumber(p.restLong) && typeof p.sound === 'boolean' && (p.buddy === undefined || typeof p.buddy === 'boolean');
 
 const isState = ([id, s]: [string, unknown]) =>
   isExercise(id) && isObject(s) && isWeight(s.weight) && typeof s.tool === 'string' && numbers(s.target) && isNumber(s.misses) &&

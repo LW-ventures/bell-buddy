@@ -29,6 +29,8 @@ export interface Profile {
   restShort: number;
   restLong: number;
   sound: boolean;
+  /** Bell Buddy, on unless switched off */
+  buddy?: boolean;
 }
 
 export interface Rung { weight: number | null; tool: Tool }

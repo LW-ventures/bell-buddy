@@ -29,6 +29,9 @@ interface State {
   finish(feeling: Feeling): void;
   undoSet(): void;
   skip(exercise: ExerciseId): void;
+  /** day of Bell Buddy's last entrance, YYYY-MM-DD */
+  greeted: string;
+  greet(day: string): void;
   bodyweight: BodyWeight[];
   moves: Moves;
   trips: Trip[];
@@ -55,6 +58,7 @@ export const useStore = create<State>()(persist((set, get) => ({
   exercises: {},
   sessions: [],
   active: null,
+  greeted: '',
   bodyweight: [],
   moves: {},
   trips: [],
@@ -68,6 +72,8 @@ export const useStore = create<State>()(persist((set, get) => ({
       return [ex.id, old && trained ? snapState(old, ex, profile) : startState(ex, profile)];
     })),
   })),
+
+  greet: (greeted) => set({ greeted }),
 
   start: (unit) => set(({ sessions }) => ({
     active: { unit, week: isHoliday(unit) ? 1 : programWeek(sessions, programOf(unit)), startedAt: new Date().toISOString(), sets: [], warmup: 0, warmupUntil: null, restUntil: null, override: {}, ended: false },
@@ -126,7 +132,7 @@ export const useStore = create<State>()(persist((set, get) => ({
   removeWeight: (date) => set(({ bodyweight }) => ({ bodyweight: bodyweight.filter((w) => w.date !== date) })),
   deleteSession: (id) => set(({ sessions }) => ({ sessions: sessions.filter((s) => s.id !== id) })),
   restore: (data) => set({ profile: data.profile, exercises: fillStates(data.exercises, data.profile), sessions: data.sessions, bodyweight: data.bodyweight, moves: data.moves, trips: data.trips, active: null }),
-  reset: () => set({ profile: null, exercises: {}, sessions: [], bodyweight: [], moves: {}, trips: [], active: null }),
+  reset: () => set({ profile: null, greeted: '', exercises: {}, sessions: [], bodyweight: [], moves: {}, trips: [], active: null }),
 }), {
   name: 'kettlebell-trainer',
   version: VERSION,
