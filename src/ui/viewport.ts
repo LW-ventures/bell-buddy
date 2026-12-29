@@ -27,10 +27,17 @@ export function watchCutShort() {
   addEventListener('resize', measure);
 }
 
-/** Phones stay upright in the installed app, their screen is too low for the training otherwise. Tablets may turn. */
-export function keepPhonesUpright() {
-  if (Math.min(screen.width, screen.height) >= 600) return;
+/** Phones stay upright, their screen is too low for the training otherwise. Tablets may turn. */
+export const allowedTurn = (width: number, height: number) => (Math.min(width, height) >= 600 ? 'any' : 'portrait');
+
+/**
+ * Sets the allowed directions of the installed app. Tablets need the explicit "any": Android bakes the
+ * manifest into the app when it is installed, and older installs still carry the upright lock from there.
+ */
+export function watchTurn() {
   const turn = screen.orientation as ScreenOrientation & { lock?: (to: string) => Promise<void> };
-  // Only installed apps may do this, everywhere else it is refused
-  turn?.lock?.('portrait').catch(() => {});
+  // Only installed apps may do this, everywhere else it is refused, as it is while the page is hidden
+  const apply = () => { if (!document.hidden) turn?.lock?.(allowedTurn(screen.width, screen.height)).catch(() => {}); };
+  apply();
+  document.addEventListener('visibilitychange', apply);
 }
