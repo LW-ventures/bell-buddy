@@ -72,7 +72,7 @@ Fertig, wenn: eine Sicherung der Version 1 und ein gespeicherter Stand der Versi
 - `role="progressbar"` mit den bisherigen Werten bleibt. Der Kopf darf die runden Knöpfe links und rechts nicht berühren, bei 360 px prüfen.
 - Bei „Eine Übung auslassen" ändert sich die geplante Zahl, der Kopf springt dann nicht, sondern wandert.
 
-**Zahlenrad.** Überall, wo man eine Zahl einstellt, wischt man quer durch die Werte. Nur der gewählte Wert steht da, groß in der Mitte. Links und rechts davon laufen Striche mit, ein Strich je Wert, keine Nachbarzahlen und keine zweite Reihe. Minus und Plus bleiben an den Rändern, für feuchte Hände, Tastatur und Screenreader.
+**Zahlenrad.** Wo man heute eine Zahl mit Minus und Plus einstellt, wischt man künftig quer durch die Werte. Nur der gewählte Wert steht da, groß in der Mitte. Links und rechts davon laufen Striche mit, ein Strich je Wert, keine Nachbarzahlen und keine zweite Reihe. Minus und Plus bleiben an den Rändern, für feuchte Hände, Tastatur und Screenreader.
 
 `design/motion/dial.js` samt CSS als React-Komponente `src/ui/Dial.tsx` übernehmen. Das Verhalten bleibt genau so:
 
@@ -80,18 +80,17 @@ Fertig, wenn: eine Sicherung der Version 1 und ein gespeicherter Stand der Versi
 - Minus, Plus und Pfeiltasten setzen den Wert sofort, das Rad gleitet nach. Kein `behavior: 'smooth'`: Damit hing die Anzeige bei schnellem Tippen hinter dem Wert her.
 - Zahl und Lage der Striche direkt am Element setzen, nicht über React-Zustand. `onChange` feuert nur, wenn die Mitte wechselt.
 - Es gilt immer, was groß in der Mitte steht, auch wenn das Rad beim Tippen auf „Fertig" noch läuft.
-- Ein neuer Satz oder ein neues Gewicht baut das Rad über `key` neu auf. Auf dem iPhone ignoriert ein ausrollendes Rad sonst die neue Position.
+- Ein neuer Satz oder ein anderes Gewicht baut das Rad der Wiederholungen über `key` neu auf. Auf dem iPhone ignoriert ein ausrollendes Rad sonst die neue Position.
 - `navigator.vibrate(4)` je Schritt, wo vorhanden.
 
 | Wo | Werte | Größe |
 | --- | --- | --- |
 | Wiederholungen im Training | 0 bis 60, der Zielbereich hat warme Striche | normal |
-| Gewicht im Training (Bogen „Gewicht für …") | nur vorhandene Gewichte, darunter „Kettlebell" oder „Kurzhantel", Knopf „Übernehmen". „Ohne Gewicht" steht als „0" im Rad | `few` |
 | Liegestütze und Klimmzüge in der Einrichtung | 0 bis 99 | normal |
 | Kurze und lange Pause | 10 bis 180 in Fünferschritten, Beschriftung darüber | `small` |
 | Körpergewicht | letzter Wert, 5 kg nach oben und unten in Schritten von 0,1 kg. Der erste Wert wird weiter getippt, „Zahl eingeben" bleibt für größere Sprünge | `wide` |
 
-Die Auswahl der eigenen Kettlebells und Hanteln in der Einrichtung bleibt bei Antippfeldern, dort wählt man mehrere.
+**Kein Rad für Kettlebell- und Hantelgewichte.** Es sind wenige Werte mit ungleichen Abständen, die sieht man besser alle nebeneinander. Der Bogen „Gewicht für …" im Training bleibt, wie er ist: alle vorhandenen Gewichte als Felder, einmal antippen wählt und schließt. Ebenso die Auswahl der eigenen Geräte in der Einrichtung.
 
 **Knöpfe.** Aus dem Reel „36 Ways to Press a Button" passen vier Reaktionen, jede hat hier eine Aufgabe:
 
